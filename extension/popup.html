@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <title>Forms Solver</title>
+  <style>
+    :root { color-scheme: light dark; --bg: #fff; --fg: #1f1f1f; --muted: #6b6b6b; --line: #d9d9d9; --accent: #4b3aa8; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #1e1e1e; --fg: #ececec; --muted: #a0a0a0; --line: #3a3a3a; --accent: #a99cf0; } }
+    body { margin: 0; padding: 14px; width: 280px; font: 13px/1.4 system-ui, sans-serif; background: var(--bg); color: var(--fg); }
+    h1 { font-size: 15px; margin: 0 0 12px; }
+    label { display: block; margin: 10px 0 4px; color: var(--muted); font-size: 12px; }
+    input[type=password], select { width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; font: inherit; }
+    .row { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+    .row label { margin: 0; color: var(--fg); font-size: 13px; }
+    button { margin-top: 14px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+    #status { margin-top: 8px; min-height: 1.2em; color: var(--muted); font-size: 12px; }
+    kbd { font: 11px ui-monospace, monospace; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+  </style>
+</head>
+<body>
+  <h1>Forms Solver</h1>
+  <label for="apiKey">Klucz Anthropic API</label>
+  <input id="apiKey" type="password" autocomplete="off" placeholder="sk-ant-...">
+  <label for="model">Model</label>
+  <select id="model">
+    <option value="claude-sonnet-5-5">Claude Sonnet 5.5 (domyślny)</option>
+    <option value="claude-opus-5-5">Claude Opus 5.5</option>
+  </select>
+  <label for="effort">Wysiłek (effort)</label>
+  <select id="effort">
+    <option value="low">low – najszybciej</option>
+    <option value="medium">medium (domyślny)</option>
+    <option value="high">high – najdokładniej</option>
+  </select>
+  <div class="row"><input id="enabled" type="checkbox"><label for="enabled">Włączony <kbd>Alt+Shift+G</kbd></label></div>
+  <button id="clear">Wyczyść cache odpowiedzi</button>
+  <div id="status"></div>
+  <script src="popup.js"></script>
+</body>
+</html>

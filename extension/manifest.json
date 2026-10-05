@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "Forms Solver",
+  "version": "0.1.0",
+  "description": "Solves Google Forms questions with Claude: click a text field or hover the correct option.",
+  "permissions": ["storage"],
+  "host_permissions": [
+    "https://docs.google.com/*",
+    "https://*.googleusercontent.com/*",
+    "https://api.anthropic.com/*"
+  ],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "content_scripts": [
+    {
+      "matches": ["https://docs.google.com/forms/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle",
+      "all_frames": true
+    }
+  ],
+  "action": { "default_popup": "popup.html", "default_title": "Forms Solver" },
+  "commands": {
+    "toggle": {
+      "suggested_key": { "default": "Alt+Shift+G" },
+      "description": "Toggle Forms Solver on/off"
+    }
+  }
+}
