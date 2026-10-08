@@ -9,7 +9,8 @@
     body { margin: 0; padding: 14px; width: 280px; font: 13px/1.4 system-ui, sans-serif; background: var(--bg); color: var(--fg); }
     h1 { font-size: 15px; margin: 0 0 12px; }
     label { display: block; margin: 10px 0 4px; color: var(--muted); font-size: 12px; }
-    input[type=password], select { width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; font: inherit; }
+    input[type=password], select, textarea { width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; font: inherit; }
+    textarea { resize: vertical; }
     .row { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
     .row label { margin: 0; color: var(--fg); font-size: 13px; }
     button { margin-top: 14px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
@@ -32,6 +33,8 @@
     <option value="medium">medium (domyślny)</option>
     <option value="high">high – najdokładniej</option>
   </select>
+  <label for="customPrompt">Własne instrukcje (styl odpowiedzi)</label>
+  <textarea id="customPrompt" rows="4" maxlength="1000"></textarea>
   <div class="row"><input id="enabled" type="checkbox"><label for="enabled">Włączony <kbd>Alt+Shift+G</kbd></label></div>
   <button id="clear">Wyczyść cache odpowiedzi</button>
   <div id="status"></div>

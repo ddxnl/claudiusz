@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { styleProblems, stripDashes } from "../src/solver.js";
+import { styleProblems, stripDashes, buildSystemPrompt } from "../src/solver.js";
 
 const q = (kind) => ({ kind });
 
@@ -23,4 +23,12 @@ test("stripDashes turns dash punctuation into commas", () => {
   assert.equal(stripDashes("Bitwa – wielkie zwycięstwo – 1410."), "Bitwa, wielkie zwycięstwo, 1410.");
   assert.equal(stripDashes("Koniec —."), "Koniec.");
   assert.equal(stripDashes("Lata 1914–1918"), "Lata 1914–1918");
+});
+
+test("custom style prompt is appended only when provided", () => {
+  const base = buildSystemPrompt("");
+  assert.equal(buildSystemPrompt("   "), base);
+  const custom = buildSystemPrompt("pisz krótko");
+  assert.ok(custom.startsWith(base));
+  assert.match(custom, /<user_style>\npisz krótko\n<\/user_style>/);
 });
