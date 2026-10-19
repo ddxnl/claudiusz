@@ -1,45 +1,114 @@
 # Forms Solver
 
-Rozszerzenie Chrome (MV3), które rozwiązuje pytania w Google Forms przy pomocy Claude.
+[Polski](README.pl.md)
 
-- **Pole tekstowe / data / czas**: kliknięcie w pole wpisuje odpowiedź.
-- **Radio / checkbox / lista / skala / siatka**: najechanie kursorem na poprawną opcję ją zaznacza (błędne są ignorowane, nic nie jest odznaczane).
-- Wszystkie pytania są rozwiązywane w tle od razu po otwarciu formularza. Na stronie nie ma żadnego UI.
-- Obrazki z pytań i opcji trafiają do modelu.
-- Model sprawdza odpowiedzi w sieci. Jeśli czegoś nie wie, od razu szuka. Strony typu Brainly, ściągi i social media są zablokowane. Odpowiedź uznaje się za potwierdzoną, gdy wspiera ją 1 źródło autorytatywne albo 2 niezależne domeny (sprawdza to kod, nie tylko prompt).
+A Chromium extension (Manifest V3) that answers Google Forms questions with Claude. Open a form, and every question is solved in the background. Text fields fill when you click them, and choice questions get selected when you hover the right option.
 
-## Instalacja
-```
+Built for Chromium browsers. The helper installer knows Chrome, Chromium, Helium, Brave and Edge. The popup is available in English, Polish, Spanish, German, French, Brazilian Portuguese and Simplified Chinese, following your browser language.
+
+## Features
+
+- **All common question types**: short and long text, date, time, multiple choice, checkboxes, dropdowns, linear scales and grids.
+- **Quiet by design**: no UI is injected into the form. A text field is filled when you click it. A choice is selected when you hover the correct option. Wrong options are ignored and nothing is ever deselected.
+- **Images included**: pictures in questions and options are sent to the model.
+- **Answers are checked on the web**: when the model is unsure, it searches. Homework and answer sites (Brainly, Quizlet, Chegg and similar) and social media are blocked. An answer counts as verified only when one authoritative source or two independent domains back it. This is enforced in code, not only in the prompt.
+- **Two backends**: your own Anthropic API key, or your Claude subscription through the local Claude Code CLI (no API key needed).
+- **Custom style**: add your own instructions for the answer style.
+- **Local only**: your key and logs stay in `chrome.storage.local`. There is no server of ours in between.
+
+## Install
+
+You need Node.js and npm.
+
+```sh
+git clone https://github.com/DanielSzewczuk/claudiusz.git
+cd claudiusz
 npm install
-npm run osv     # sprawdza wszystkie paczki w osv.dev
-npm run build   # src/ -> extension/
+npm run build        # bundles src/ into extension/
 ```
-W Chrome otwórz `chrome://extensions`, włącz tryb dewelopera, kliknij „Załaduj rozpakowane” i wskaż folder `extension/`. Potem w popupie rozszerzenia wybierz źródło odpowiedzi: wklej klucz Anthropic API („Klucz API”) albo użyj subskrypcji („Subskrypcja”, patrz niżej).
 
-## Tryb „Subskrypcja” (bez klucza API)
-Odpowiedzi mogą przychodzić z Twojej subskrypcji Claude zamiast z płatnego API. Rozszerzenie nie dotyka tokenów logowania: przez Chrome Native Messaging rozmawia z małym lokalnym pomocnikiem (`host/`), który uruchamia oficjalne `claude -p` na Twoim koncie. Wyszukiwanie i weryfikacja źródeł działają tak samo jak w trybie API.
+Then load it in your browser:
 
-1. Zainstaluj Claude Code i zaloguj się (uruchom `claude`, potem `/login`).
-2. Wybierz „Subskrypcja” w popupie i wklej pokazaną komendę w terminal (`curl -fsSL https://raw.githubusercontent.com/DanielSzewczuk/claudiusz/main/scripts/install.sh | sh`; pobiera pomocnika do `~/.forms-solver`). Z klonu repo to samo robi `npm run install-host`. Skrypt rejestruje pomocnika we wszystkich wykrytych przeglądarkach Chromium (Chrome, Chromium, Helium, Brave, Edge; macOS i Linux) i zapamiętuje ścieżkę do `claude`. Usunięcie: `npm run install-host -- --uninstall`.
-3. Przeładuj rozszerzenie, w popupie wybierz „Subskrypcja (Claude Code)”. Pod wyborem zobaczysz, czy pomocnik i logowanie działają.
+1. Open `chrome://extensions` and enable **Developer mode**.
+2. Click **Load unpacked** and select the `extension/` folder.
+3. Open the extension popup and choose an answer source (see below).
+4. Open a Google Form. Questions are solved as soon as the page loads.
 
-Uwagi:
-- Id rozszerzenia jest stałe (klucz w `manifest.json`), więc rejestracja pomocnika nie zależy od ścieżki folderu `extension/`.
-- Windows: instalator nie zapisuje jeszcze wpisu w rejestrze. Trzeba go dodać ręcznie: `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.formssolver.host` wskazuje plik manifestu pomocnika.
-- Obowiązują limity Twojego planu (okno 5-godzinne i tygodniowe). Po ich wyczerpaniu pytania nie są wysyłane, a popup pokazuje, kiedy limit się odnowi. Możesz wtedy przełączyć się na klucz API.
-- Pomocnik uruchamia CLI tylko z narzędziami WebSearch i WebFetch, bez powłoki, plików, serwerów MCP i ustawień użytkownika, z maksymalnie 2 równoległymi uruchomieniami i limitem 3 minut na pytanie. Zmienne `ANTHROPIC_API_KEY` i `ANTHROPIC_AUTH_TOKEN` są usuwane ze środowiska CLI, żeby nic nie szło na rachunek API.
-- Używasz własnego, oficjalnego Claude Code na własnym komputerze. Warunki Twojego planu Anthropic nadal obowiązują.
-- Blokada domen (Brainly itd.) w CLI działa przez prompt, odrzucanie takich źródeł przy weryfikacji i regułę odmowy `WebFetch` dla dokładnych hostów. Wyniki wyszukiwania z takich stron nie liczą się jako potwierdzenie.
+### Answer source: API key
 
-Skrót `Alt+Shift+G` włącza i wyłącza rozszerzenie. Logi (odpowiedź, źródła, `verified`) są w konsoli service workera: `chrome://extensions` → Forms Solver → „service worker”.
+Choose **API key** in the popup and paste your [Anthropic API key](https://console.anthropic.com/). Usage is billed to your API account.
 
-## Tryb dev
-W popupie zaznacz „Tryb dev (log zapytań)”, odśwież formularz i kliknij „Otwórz podgląd dev”. Strona pokazuje każde pytanie ze stanem (w kolejce, w toku, gotowe, niezweryfikowane, błąd, odrzucone) i pełną oś zdarzeń: wykrycie na stronie, kolejkę (ile czekało), dokładny prompt wysłany do Claude (obrazki jako notatka o rozmiarze, bez base64), każdą rundę z feedbackiem, wyszukiwania i pobrane strony (tryb subskrypcji), odpowiedź i źródła. Log (ostatnie 600 zdarzeń) jest tylko lokalnie w `chrome.storage.local`, a klucza API w nim nie ma. „Kopiuj JSON” kopiuje całość do schowka.
+### Answer source: Claude subscription
 
-## Testy
+Answers can come from your Claude plan instead of paid API usage. The extension never touches your login tokens. It talks over Native Messaging to a small local helper (`host/`) that runs the official `claude -p` on your machine.
+
+1. Install [Claude Code](https://claude.com/claude-code) and log in (run `claude`, then `/login`).
+2. Choose **Subscription (Claude Code)** in the popup. If the helper is missing, the popup shows a one-line command. Paste it into a terminal:
+   ```sh
+   curl -fsSL https://raw.githubusercontent.com/DanielSzewczuk/claudiusz/main/scripts/install.sh | sh
+   ```
+   From a clone, `npm run install-host` does the same. It registers the helper in every detected Chromium browser (Chrome, Chromium, Helium, Brave, Edge on macOS and Linux). Remove it with `npm run install-host -- --uninstall`.
+3. Reload the extension and reopen the popup. It shows whether the helper and login work.
+
+Notes:
+
+- The extension id is pinned by the `key` in `manifest.json`, so the helper registration does not depend on where the `extension/` folder lives.
+- Windows: the installer does not write the registry entry yet. Add it by hand: `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.formssolver.host` should point to the helper manifest file.
+- Your plan limits apply (5-hour and weekly windows). When they run out, questions are not sent and the popup shows when the limit resets. You can switch to an API key meanwhile.
+- You run your own official Claude Code on your own computer. The terms of your Anthropic plan still apply.
+
+## Usage
+
+| Action | How |
+| --- | --- |
+| Turn solving on/off | Popup checkbox "Automatic solving", or `Alt+Shift+G` |
+| Pick model and effort | Popup (Sonnet 5.5 default, Opus 5.5; low / medium / high) |
+| Change answer style | Popup, "Custom instructions" |
+| Clear cached answers | Popup, "Clear answer cache" |
+
+## Security and privacy
+
+- The helper runs the CLI with only the WebSearch and WebFetch tools: no shell, no files, no MCP servers, no user settings. At most 2 runs in parallel, 3 minutes per question.
+- `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN` are removed from the CLI environment so nothing is billed to an API account by accident.
+- Domain blocking in the CLI works through the prompt, rejection of such sources during verification, and a `WebFetch` deny rule for exact hosts. Search hits from those sites never count as confirmation.
+- Question text and images are sent to Anthropic (API or CLI) to get an answer. Do not use the extension on forms you are not allowed to share with a third party.
+- `npm run osv` checks every dependency against [osv.dev](https://osv.dev).
+
+## Developer mode
+
+Open the extension's details page (`chrome://extensions` or `helium://extensions`, then **Details**, then **Extension options**). Turn on **dev mode**, reload the form, and the page lists every question with its state (queued, running, done, unverified, failed, rejected) and a full event timeline: detection, queue wait, the exact prompt sent to Claude (images as a size note, no base64), each round with feedback, searches and fetched pages, the answer and its sources. **Copy JSON** puts the whole log on the clipboard.
+
+The log keeps the last 600 events locally in `chrome.storage.local`. It never contains your API key. The service worker console (`chrome://extensions`, Forms Solver, "service worker") shows the raw logs.
+
+## Development
+
+```sh
+npm install
+npm run build     # src/ -> extension/
+npm test          # parser (on saved form HTML) + source trust rules + host/CLI unit tests
+npm run e2e       # Chromium + extension + real API; key from env or .env
+E2E_BACKEND=subscription npm run e2e   # same through Claude Code (skipped if the CLI is not logged in)
 ```
-npm test        # parser (na zapisanym HTML formularza) + reguły zaufania źródeł
-npm run e2e     # Chromium + rozszerzenie + prawdziwe API; klucz z env albo z pliku .env
-E2E_BACKEND=subscription npm run e2e   # to samo przez Claude Code (bez klucza); pomijane, gdy CLI nie jest zalogowane
-```
-Przed pierwszym uruchomieniem testów przeglądarkowych: `npx playwright install chromium`.
+
+Before the first browser test run `npx playwright install chromium`.
+
+Layout:
+
+| Path | What it is |
+| --- | --- |
+| `src/` | Source: content script, service worker, solver, parser, source trust rules |
+| `extension/` | The unpacked extension (popup, options page, `_locales/`, built bundles) |
+| `host/` | Native Messaging helper that runs the Claude Code CLI |
+| `scripts/` | Build, helper installer, dependency audit |
+| `tests/` | Unit tests and the browser e2e test |
+| `openspec/` | Design specs and change history |
+
+Translations live in `extension/_locales/<lang>/messages.json`. To add a language, copy `en/messages.json`, translate the values and keep the keys.
+
+## Contributing
+
+Issues and pull requests are welcome. Please run `npm test` before opening a PR and keep changes focused.
+
+## License
+
+[MIT](LICENSE)
