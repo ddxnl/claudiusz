@@ -14,12 +14,32 @@ npm install
 npm run osv     # sprawdza wszystkie paczki w osv.dev
 npm run build   # src/ -> extension/
 ```
-W Chrome otwórz `chrome://extensions`, włącz tryb dewelopera, kliknij „Załaduj rozpakowane” i wskaż folder `extension/`. Potem w popupie rozszerzenia wklej klucz Anthropic API.
+W Chrome otwórz `chrome://extensions`, włącz tryb dewelopera, kliknij „Załaduj rozpakowane” i wskaż folder `extension/`. Potem w popupie rozszerzenia wybierz źródło odpowiedzi: wklej klucz Anthropic API („Klucz API”) albo użyj subskrypcji („Subskrypcja”, patrz niżej).
+
+## Tryb „Subskrypcja” (bez klucza API)
+Odpowiedzi mogą przychodzić z Twojej subskrypcji Claude zamiast z płatnego API. Rozszerzenie nie dotyka tokenów logowania: przez Chrome Native Messaging rozmawia z małym lokalnym pomocnikiem (`host/`), który uruchamia oficjalne `claude -p` na Twoim koncie. Wyszukiwanie i weryfikacja źródeł działają tak samo jak w trybie API.
+
+1. Zainstaluj Claude Code i zaloguj się (uruchom `claude`, potem `/login`).
+2. Wybierz „Subskrypcja” w popupie i wklej pokazaną komendę w terminal (`curl -fsSL https://raw.githubusercontent.com/DanielSzewczuk/claudiusz/main/scripts/install.sh | sh`; pobiera pomocnika do `~/.forms-solver`). Z klonu repo to samo robi `npm run install-host`. Skrypt rejestruje pomocnika we wszystkich wykrytych przeglądarkach Chromium (Chrome, Chromium, Helium, Brave, Edge; macOS i Linux) i zapamiętuje ścieżkę do `claude`. Usunięcie: `npm run install-host -- --uninstall`.
+3. Przeładuj rozszerzenie, w popupie wybierz „Subskrypcja (Claude Code)”. Pod wyborem zobaczysz, czy pomocnik i logowanie działają.
+
+Uwagi:
+- Id rozszerzenia jest stałe (klucz w `manifest.json`), więc rejestracja pomocnika nie zależy od ścieżki folderu `extension/`.
+- Windows: instalator nie zapisuje jeszcze wpisu w rejestrze. Trzeba go dodać ręcznie: `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.formssolver.host` wskazuje plik manifestu pomocnika.
+- Obowiązują limity Twojego planu (okno 5-godzinne i tygodniowe). Po ich wyczerpaniu pytania nie są wysyłane, a popup pokazuje, kiedy limit się odnowi. Możesz wtedy przełączyć się na klucz API.
+- Pomocnik uruchamia CLI tylko z narzędziami WebSearch i WebFetch, bez powłoki, plików, serwerów MCP i ustawień użytkownika, z maksymalnie 2 równoległymi uruchomieniami i limitem 3 minut na pytanie. Zmienne `ANTHROPIC_API_KEY` i `ANTHROPIC_AUTH_TOKEN` są usuwane ze środowiska CLI, żeby nic nie szło na rachunek API.
+- Używasz własnego, oficjalnego Claude Code na własnym komputerze. Warunki Twojego planu Anthropic nadal obowiązują.
+- Blokada domen (Brainly itd.) w CLI działa przez prompt, odrzucanie takich źródeł przy weryfikacji i regułę odmowy `WebFetch` dla dokładnych hostów. Wyniki wyszukiwania z takich stron nie liczą się jako potwierdzenie.
 
 Skrót `Alt+Shift+G` włącza i wyłącza rozszerzenie. Logi (odpowiedź, źródła, `verified`) są w konsoli service workera: `chrome://extensions` → Forms Solver → „service worker”.
+
+## Tryb dev
+W popupie zaznacz „Tryb dev (log zapytań)”, odśwież formularz i kliknij „Otwórz podgląd dev”. Strona pokazuje każde pytanie ze stanem (w kolejce, w toku, gotowe, niezweryfikowane, błąd, odrzucone) i pełną oś zdarzeń: wykrycie na stronie, kolejkę (ile czekało), dokładny prompt wysłany do Claude (obrazki jako notatka o rozmiarze, bez base64), każdą rundę z feedbackiem, wyszukiwania i pobrane strony (tryb subskrypcji), odpowiedź i źródła. Log (ostatnie 600 zdarzeń) jest tylko lokalnie w `chrome.storage.local`, a klucza API w nim nie ma. „Kopiuj JSON” kopiuje całość do schowka.
 
 ## Testy
 ```
 npm test        # parser (na zapisanym HTML formularza) + reguły zaufania źródeł
 npm run e2e     # Chromium + rozszerzenie + prawdziwe API; klucz z env albo z pliku .env
+E2E_BACKEND=subscription npm run e2e   # to samo przez Claude Code (bez klucza); pomijane, gdy CLI nie jest zalogowane
 ```
+Przed pierwszym uruchomieniem testów przeglądarkowych: `npx playwright install chromium`.

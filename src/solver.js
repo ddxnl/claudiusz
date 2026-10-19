@@ -163,14 +163,14 @@ export function buildUserContent(form, q, images) {
 }
 
 // Every URL the server tools actually returned in this response.
-function collectSeenUrls(content, seen) {
+function collectSeenUrls(content, urls) {
   for (const block of content) {
     if (block.type === "web_search_tool_result" && Array.isArray(block.content)) {
-      for (const r of block.content) if (r.url) seen.add(urlKey(r.url));
+      for (const r of block.content) if (r.url) urls.push(r.url);
     } else if (block.type === "web_fetch_tool_result" && block.content?.url) {
-      seen.add(urlKey(block.content.url));
+      urls.push(block.content.url);
     } else if (block.type === "text" && Array.isArray(block.citations)) {
-      for (const c of block.citations) if (c.url) seen.add(urlKey(c.url));
+      for (const c of block.citations) if (c.url) urls.push(c.url);
     }
   }
 }
@@ -180,68 +180,118 @@ function countSearches(content) {
 }
 
 /**
- * @param {import("@anthropic-ai/sdk").default} client
+ * A backend opens one session per question. session.next(feedback) returns the next submit_answer input as
+ * { input, urls, searches, model }: urls are the pages search/fetch really returned during that call,
+ * searches counts the tool uses. feedback (a string) is sent back to the model as a correction first.
+ * Everything else (source trust, style checks, retries) lives in solveWithBackend.
+ */
+
+/** Backend that talks to the Anthropic API with server-side web search/fetch. */
+export function apiBackend(client, { model = DEFAULT_MODEL, effort = DEFAULT_EFFORT } = {}) {
+  return {
+    open({ form, question, images, system }) {
+      const tools = [
+        { type: "web_search_20260209", name: "web_search", max_uses: 6, blocked_domains: BLOCKED_DOMAINS },
+        { type: "web_fetch_20260209", name: "web_fetch", max_uses: 3, blocked_domains: BLOCKED_DOMAINS },
+        buildAnswerTool(question),
+      ];
+      const messages = [{ role: "user", content: buildUserContent(form, question, images) }];
+      let lastCall = null;
+      let nudged = false;
+      return {
+        async next(feedback) {
+          if (feedback) {
+            messages.push({
+              role: "user",
+              content: [
+                {
+                  type: "tool_result",
+                  tool_use_id: lastCall.id,
+                  is_error: true,
+                  content: `${feedback}\nThen call submit_answer again (with the confirming sources).`,
+                },
+              ],
+            });
+          }
+          const urls = [];
+          let searches = 0;
+          for (let turn = 0; turn < MAX_TURNS; turn++) {
+            const response = await client.beta.messages.create({
+              model,
+              max_tokens: 16000,
+              system,
+              output_config: { effort },
+              tools,
+              tool_choice: { type: "auto" },
+              messages,
+              betas: ["server-side-fallback-2026-07-01"],
+              fallbacks: "default",
+            });
+
+            if (response.stop_reason === "refusal") throw new Error(`refusal: ${response.stop_details?.category ?? "unknown"}`);
+            if (response.stop_reason === "max_tokens") throw new Error("max_tokens reached");
+
+            collectSeenUrls(response.content, urls);
+            searches += countSearches(response.content);
+            messages.push({ role: "assistant", content: response.content });
+
+            if (response.stop_reason === "pause_turn") continue;
+
+            const call = response.content.find((b) => b.type === "tool_use" && b.name === "submit_answer");
+            if (!call) {
+              if (nudged) throw new Error("model did not call submit_answer");
+              nudged = true;
+              messages.push({ role: "user", content: "Call submit_answer now with your final answer." });
+              continue;
+            }
+            lastCall = call;
+            return { input: call.input, urls, searches, model: response.model };
+          }
+          throw Object.assign(new Error("too many turns without an answer"), { code: "max-turns" });
+        },
+      };
+    },
+  };
+}
+
+/**
+ * Shared verify loop: asks the backend for an answer, checks sources and style, and allows one research
+ * round and one rewrite round.
  * @returns {Promise<{answer: object, kind: string, verified: boolean, sources: object, searches: number}>}
  */
-export async function solveQuestion(client, { form, question, images, model = DEFAULT_MODEL, effort = DEFAULT_EFFORT, customPrompt = "" }) {
-  const system = buildSystemPrompt(customPrompt);
-  const answerTool = buildAnswerTool(question);
-  const tools = [
-    { type: "web_search_20260209", name: "web_search", max_uses: 6, blocked_domains: BLOCKED_DOMAINS },
-    { type: "web_fetch_20260209", name: "web_fetch", max_uses: 3, blocked_domains: BLOCKED_DOMAINS },
-    answerTool,
-  ];
-  const messages = [{ role: "user", content: buildUserContent(form, question, images) }];
+export async function solveWithBackend(backend, { form, question, images = [], customPrompt = "" }) {
+  const session = backend.open({ form, question, images, system: buildSystemPrompt(customPrompt) });
   const seen = new Set();
   let searches = 0;
   let askedToResearch = false;
   let askedToRewrite = false;
-  let nudged = false;
   let best = null;
+  let feedback = null;
 
-  for (let turn = 0; turn < MAX_TURNS; turn++) {
-    const response = await client.beta.messages.create({
-      model,
-      max_tokens: 16000,
-      system,
-      output_config: { effort },
-      tools,
-      tool_choice: { type: "auto" },
-      messages,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-    });
-
-    if (response.stop_reason === "refusal") throw new Error(`refusal: ${response.stop_details?.category ?? "unknown"}`);
-    if (response.stop_reason === "max_tokens") throw new Error("max_tokens reached");
-
-    collectSeenUrls(response.content, seen);
-    searches += countSearches(response.content);
-    messages.push({ role: "assistant", content: response.content });
-
-    if (response.stop_reason === "pause_turn") continue;
-
-    const call = response.content.find((b) => b.type === "tool_use" && b.name === "submit_answer");
-    if (!call) {
-      if (nudged) throw new Error("model did not call submit_answer");
-      nudged = true;
-      messages.push({ role: "user", content: "Call submit_answer now with your final answer." });
-      continue;
+  for (;;) {
+    let turn;
+    try {
+      turn = await session.next(feedback);
+    } catch (err) {
+      if (best && err?.code === "max-turns") return best;
+      throw err;
     }
+    for (const url of turn.urls) seen.add(urlKey(url));
+    searches += turn.searches;
 
-    const { kind, sources = [], ...answer } = call.input;
+    const { kind, sources = [], ...answer } = turn.input;
     const check = evaluateSources(sources, seen);
     // Only calculations may skip sources. "opinion" is self-declared, so it gets one research round too.
     const needsSources = kind !== "computed";
     const verified = needsSources ? check.verified : true;
     const style = styleProblems(question, answer);
-    best = { answer: cleanAnswer(answer), kind, verified, sources: check, searches, model: response.model };
+    best = { answer: cleanAnswer(answer), kind, verified, sources: check, searches, model: turn.model };
 
-    const feedback = [];
+    const parts = [];
     if (needsSources && !check.verified && !askedToResearch) {
       askedToResearch = true;
       const rejected = check.rejected.map((r) => `${r.url} (${r.reason})`).join(", ") || "none";
-      feedback.push(
+      parts.push(
         (kind === "opinion"
           ? "Quiz questions almost always have a correct answer. Unless this one truly asks for a personal opinion, treat it as factual. "
           : "") +
@@ -254,22 +304,16 @@ export async function solveQuestion(client, { form, question, images, model = DE
     }
     if (style.length && !askedToRewrite) {
       askedToRewrite = true;
-      feedback.push(`Rewrite the answer: ${style.join(" ")} Keep the same facts.`);
+      parts.push(`Rewrite the answer: ${style.join(" ")} Keep the same facts.`);
     }
-    if (!feedback.length) return best;
-
-    messages.push({
-      role: "user",
-      content: [
-        {
-          type: "tool_result",
-          tool_use_id: call.id,
-          is_error: true,
-          content: `${feedback.join("\n")}\nThen call submit_answer again (with the confirming sources).`,
-        },
-      ],
-    });
+    if (!parts.length) return best;
+    feedback = parts.join("\n");
   }
-  if (best) return best;
-  throw new Error("too many turns without an answer");
+}
+
+/**
+ * @param {import("@anthropic-ai/sdk").default} client
+ */
+export function solveQuestion(client, { model, effort, ...rest }) {
+  return solveWithBackend(apiBackend(client, { model, effort }), rest);
 }

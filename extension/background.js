@@ -1866,8 +1866,8 @@ function requireSecureTokenEndpoint(baseURL) {
   }
   if (u.protocol === "https:")
     return;
-  const host = u.hostname.toLowerCase().replace(/^\[|\]$/g, "");
-  if (u.protocol === "http:" && (host === "localhost" || host === "127.0.0.1" || host === "::1")) {
+  const host2 = u.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (u.protocol === "http:" && (host2 === "localhost" || host2 === "127.0.0.1" || host2 === "::1")) {
     return;
   }
   throw new WorkloadIdentityError(`Refusing to send credential over non-https token endpoint "${baseURL}"`);
@@ -4936,8 +4936,8 @@ var IdleLog = /* @__PURE__ */ (() => {
 })();
 function defaultWorkerId() {
   const env = globalThis.process?.env;
-  const host = env?.["HOSTNAME"];
-  return host ? `${host}-${uuid4()}` : uuid4();
+  const host2 = env?.["HOSTNAME"];
+  return host2 ? `${host2}-${uuid4()}` : uuid4();
 }
 
 // node_modules/@anthropic-ai/sdk/lib/environments/worker.mjs
@@ -17370,33 +17370,33 @@ function hostOf(url) {
     return null;
   }
 }
-function hostMatches(host, domain) {
-  return host === domain || host.endsWith("." + domain);
+function hostMatches(host2, domain) {
+  return host2 === domain || host2.endsWith("." + domain);
 }
-function registrableDomain(host) {
-  const labels = host.split(".");
-  if (labels.length <= 2) return host;
+function registrableDomain(host2) {
+  const labels = host2.split(".");
+  if (labels.length <= 2) return host2;
   const sld = labels[labels.length - 2];
   const take = SECOND_LEVEL_LABELS.has(sld) && labels[labels.length - 1].length === 2 ? 3 : 2;
   return labels.slice(-take).join(".");
 }
 function classifyUrl(url) {
-  const host = hostOf(url);
-  if (!host) return null;
-  if (BLOCKED_DOMAINS.some((d) => hostMatches(host, d))) return "blocked";
-  const labels = host.split(".");
+  const host2 = hostOf(url);
+  if (!host2) return null;
+  if (BLOCKED_DOMAINS.some((d) => hostMatches(host2, d))) return "blocked";
+  const labels = host2.split(".");
   const tld = labels[labels.length - 1];
   if (AUTHORITATIVE_TLDS.has(tld)) return "A";
   if (labels.length >= 2 && tld.length === 2 && AUTHORITATIVE_LABELS.has(labels[labels.length - 2])) return "A";
-  if (TIER_A_HOSTS.some((d) => hostMatches(host, d))) return "A";
+  if (TIER_A_HOSTS.some((d) => hostMatches(host2, d))) return "A";
   return "B";
 }
 function urlKey(url) {
   try {
     const u = new URL(url);
-    const host = u.hostname.toLowerCase().replace(/^www\./, "");
+    const host2 = u.hostname.toLowerCase().replace(/^www\./, "");
     const path3 = decodeURI(u.pathname).replace(/\/+$/, "");
-    return host + path3;
+    return host2 + path3;
   } catch {
     return null;
   }
@@ -17562,112 +17562,204 @@ function buildUserContent(form, q, images) {
   }
   return content;
 }
-function collectSeenUrls(content, seen) {
+function collectSeenUrls(content, urls) {
   for (const block of content) {
     if (block.type === "web_search_tool_result" && Array.isArray(block.content)) {
-      for (const r of block.content) if (r.url) seen.add(urlKey(r.url));
+      for (const r of block.content) if (r.url) urls.push(r.url);
     } else if (block.type === "web_fetch_tool_result" && block.content?.url) {
-      seen.add(urlKey(block.content.url));
+      urls.push(block.content.url);
     } else if (block.type === "text" && Array.isArray(block.citations)) {
-      for (const c of block.citations) if (c.url) seen.add(urlKey(c.url));
+      for (const c of block.citations) if (c.url) urls.push(c.url);
     }
   }
 }
 function countSearches(content) {
   return content.filter((b) => b.type === "server_tool_use").length;
 }
-async function solveQuestion(client, { form, question, images, model = DEFAULT_MODEL, effort = DEFAULT_EFFORT, customPrompt = "" }) {
-  const system = buildSystemPrompt(customPrompt);
-  const answerTool = buildAnswerTool(question);
-  const tools = [
-    { type: "web_search_20260209", name: "web_search", max_uses: 6, blocked_domains: BLOCKED_DOMAINS },
-    { type: "web_fetch_20260209", name: "web_fetch", max_uses: 3, blocked_domains: BLOCKED_DOMAINS },
-    answerTool
-  ];
-  const messages = [{ role: "user", content: buildUserContent(form, question, images) }];
+function apiBackend(client, { model = DEFAULT_MODEL, effort = DEFAULT_EFFORT } = {}) {
+  return {
+    open({ form, question, images, system }) {
+      const tools = [
+        { type: "web_search_20260209", name: "web_search", max_uses: 6, blocked_domains: BLOCKED_DOMAINS },
+        { type: "web_fetch_20260209", name: "web_fetch", max_uses: 3, blocked_domains: BLOCKED_DOMAINS },
+        buildAnswerTool(question)
+      ];
+      const messages = [{ role: "user", content: buildUserContent(form, question, images) }];
+      let lastCall = null;
+      let nudged = false;
+      return {
+        async next(feedback) {
+          if (feedback) {
+            messages.push({
+              role: "user",
+              content: [
+                {
+                  type: "tool_result",
+                  tool_use_id: lastCall.id,
+                  is_error: true,
+                  content: `${feedback}
+Then call submit_answer again (with the confirming sources).`
+                }
+              ]
+            });
+          }
+          const urls = [];
+          let searches = 0;
+          for (let turn = 0; turn < MAX_TURNS; turn++) {
+            const response = await client.beta.messages.create({
+              model,
+              max_tokens: 16e3,
+              system,
+              output_config: { effort },
+              tools,
+              tool_choice: { type: "auto" },
+              messages,
+              betas: ["server-side-fallback-2026-07-01"],
+              fallbacks: "default"
+            });
+            if (response.stop_reason === "refusal") throw new Error(`refusal: ${response.stop_details?.category ?? "unknown"}`);
+            if (response.stop_reason === "max_tokens") throw new Error("max_tokens reached");
+            collectSeenUrls(response.content, urls);
+            searches += countSearches(response.content);
+            messages.push({ role: "assistant", content: response.content });
+            if (response.stop_reason === "pause_turn") continue;
+            const call = response.content.find((b) => b.type === "tool_use" && b.name === "submit_answer");
+            if (!call) {
+              if (nudged) throw new Error("model did not call submit_answer");
+              nudged = true;
+              messages.push({ role: "user", content: "Call submit_answer now with your final answer." });
+              continue;
+            }
+            lastCall = call;
+            return { input: call.input, urls, searches, model: response.model };
+          }
+          throw Object.assign(new Error("too many turns without an answer"), { code: "max-turns" });
+        }
+      };
+    }
+  };
+}
+async function solveWithBackend(backend, { form, question, images = [], customPrompt = "" }) {
+  const session = backend.open({ form, question, images, system: buildSystemPrompt(customPrompt) });
   const seen = /* @__PURE__ */ new Set();
   let searches = 0;
   let askedToResearch = false;
   let askedToRewrite = false;
-  let nudged = false;
   let best = null;
-  for (let turn = 0; turn < MAX_TURNS; turn++) {
-    const response = await client.beta.messages.create({
-      model,
-      max_tokens: 16e3,
-      system,
-      output_config: { effort },
-      tools,
-      tool_choice: { type: "auto" },
-      messages,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default"
-    });
-    if (response.stop_reason === "refusal") throw new Error(`refusal: ${response.stop_details?.category ?? "unknown"}`);
-    if (response.stop_reason === "max_tokens") throw new Error("max_tokens reached");
-    collectSeenUrls(response.content, seen);
-    searches += countSearches(response.content);
-    messages.push({ role: "assistant", content: response.content });
-    if (response.stop_reason === "pause_turn") continue;
-    const call = response.content.find((b) => b.type === "tool_use" && b.name === "submit_answer");
-    if (!call) {
-      if (nudged) throw new Error("model did not call submit_answer");
-      nudged = true;
-      messages.push({ role: "user", content: "Call submit_answer now with your final answer." });
-      continue;
+  let feedback = null;
+  for (; ; ) {
+    let turn;
+    try {
+      turn = await session.next(feedback);
+    } catch (err) {
+      if (best && err?.code === "max-turns") return best;
+      throw err;
     }
-    const { kind, sources = [], ...answer } = call.input;
+    for (const url of turn.urls) seen.add(urlKey(url));
+    searches += turn.searches;
+    const { kind, sources = [], ...answer } = turn.input;
     const check = evaluateSources(sources, seen);
     const needsSources = kind !== "computed";
     const verified = needsSources ? check.verified : true;
     const style = styleProblems(question, answer);
-    best = { answer: cleanAnswer(answer), kind, verified, sources: check, searches, model: response.model };
-    const feedback = [];
+    best = { answer: cleanAnswer(answer), kind, verified, sources: check, searches, model: turn.model };
+    const parts = [];
     if (needsSources && !check.verified && !askedToResearch) {
       askedToResearch = true;
       const rejected = check.rejected.map((r) => `${r.url} (${r.reason})`).join(", ") || "none";
-      feedback.push(
+      parts.push(
         (kind === "opinion" ? "Quiz questions almost always have a correct answer. Unless this one truly asks for a personal opinion, treat it as factual. " : "") + `Sources are not sufficient. The answer must be confirmed by at least one authoritative source (encyclopedia, .gov/.edu, science, museum, or the official site of the subject) or by two independent sites from different domains, and every URL must come from your own search/fetch results. Rejected: ${rejected}. Search again with different phrasing (try both Polish and English, look for the primary source) and correct the answer if needed.`
       );
     }
     if (style.length && !askedToRewrite) {
       askedToRewrite = true;
-      feedback.push(`Rewrite the answer: ${style.join(" ")} Keep the same facts.`);
+      parts.push(`Rewrite the answer: ${style.join(" ")} Keep the same facts.`);
     }
-    if (!feedback.length) return best;
-    messages.push({
-      role: "user",
-      content: [
-        {
-          type: "tool_result",
-          tool_use_id: call.id,
-          is_error: true,
-          content: `${feedback.join("\n")}
-Then call submit_answer again (with the confirming sources).`
-        }
-      ]
-    });
+    if (!parts.length) return best;
+    feedback = parts.join("\n");
   }
-  if (best) return best;
-  throw new Error("too many turns without an answer");
 }
 
-// src/background.js
-var MAX_PARALLEL = 4;
-var IMAGE_TYPES = /* @__PURE__ */ new Set(["image/jpeg", "image/png", "image/gif", "image/webp"]);
-var inFlight = /* @__PURE__ */ new Map();
-var running = 0;
-var queue = [];
-async function settings() {
-  const s = await chrome.storage.local.get(["apiKey", "model", "effort", "enabled", "customPrompt"]);
+// src/cli.js
+var CLI_NOTE = `
+
+Tooling in this session: the search tool is WebSearch and the page tool is WebFetch (not web_search/web_fetch). There is no submit_answer tool: give the final answer only as the structured output, with the same fields. In "sources" list only URLs that WebSearch returned or that you fetched with WebFetch. Do not open pages from these domains: ${BLOCKED_DOMAINS.join(", ")}.`;
+function answerProblems(q, input) {
+  const choices = /* @__PURE__ */ new Set([...q.options, ...q.hasOther ? ["__other__"] : []]);
+  const bad = [];
+  const check = (v) => v !== void 0 && !choices.has(v) && bad.push(v);
+  switch (q.kind) {
+    case "choice":
+    case "dropdown":
+    case "scale":
+      check(input.choice);
+      break;
+    case "checkbox":
+      if (!Array.isArray(input.choices)) return ["choices missing"];
+      input.choices.forEach(check);
+      break;
+    case "grid":
+    case "checkgrid":
+      if (!Array.isArray(input.rows)) return ["rows missing"];
+      for (const r of input.rows) {
+        if (!q.rows.includes(r.row)) bad.push(r.row);
+        for (const c of r.columns ?? []) if (!q.columns.includes(c)) bad.push(c);
+      }
+      break;
+    case "text":
+    case "paragraph":
+      if (typeof input.answer !== "string") return ["answer missing"];
+      break;
+    case "date":
+      if (typeof input.date !== "string") return ["date missing"];
+      break;
+    case "time":
+      if (typeof input.time !== "string") return ["time missing"];
+      break;
+  }
+  return bad;
+}
+function cliBackend(transport, { model = DEFAULT_MODEL, effort = DEFAULT_EFFORT } = {}) {
   return {
-    apiKey: s.apiKey ?? "",
-    model: s.model ?? DEFAULT_MODEL,
-    effort: s.effort ?? DEFAULT_EFFORT,
-    enabled: s.enabled ?? true,
-    customPrompt: s.customPrompt ?? ""
+    open({ form, question, images, system }) {
+      const schema = buildAnswerTool(question).input_schema;
+      const base = buildUserContent(form, question, images);
+      let previous = null;
+      let invalidRetried = false;
+      const run = async (feedback) => {
+        const content = [...base];
+        if (previous && feedback) {
+          content.push({ type: "text", text: `Your previous answer was:
+${JSON.stringify(previous)}
+
+Feedback: ${feedback}
+Research again if needed and give the corrected final answer.` });
+        }
+        return transport.run({ model, effort, system, schema, content });
+      };
+      return {
+        async next(feedback) {
+          let turn = await run(feedback);
+          let problems = answerProblems(question, turn.input);
+          if (problems.length && !invalidRetried) {
+            invalidRetried = true;
+            previous = turn.input;
+            const retried = await run(`These values are not allowed for this question: ${problems.join(", ")}. Use only the offered options.`);
+            retried.urls = [...turn.urls, ...retried.urls];
+            retried.searches += turn.searches;
+            turn = retried;
+            problems = answerProblems(question, turn.input);
+          }
+          if (problems.length) throw Object.assign(new Error(`invalid answer: ${problems.join(", ")}`), { code: "invalid-answer" });
+          previous = turn.input;
+          return turn;
+        }
+      };
+    }
   };
 }
+
+// src/cache-key.js
 function hash(text) {
   let h = 2166136261;
   for (let i = 0; i < text.length; i++) {
@@ -17676,9 +17768,175 @@ function hash(text) {
   }
   return (h >>> 0).toString(36);
 }
-function cacheKey(formId, question, model, customPrompt) {
+function cacheKey(formId, question, model, customPrompt, backend) {
   const { qid, title, description, kind, options, rows, columns, images } = question;
-  return `ans:${formId}:${qid}:${hash(JSON.stringify({ title, description, kind, options, rows, columns, images, model, customPrompt }))}`;
+  return `ans:${formId}:${qid}:${hash(JSON.stringify({ title, description, kind, options, rows, columns, images, model, customPrompt, backend }))}`;
+}
+
+// src/host-client.js
+var HOST_NAME = "com.formssolver.host";
+var CALL_TIMEOUT_MS = 4 * 6e4;
+var DEFAULT_LIMIT_PAUSE_MS = 15 * 6e4;
+var hostError = (code, message, extra = {}) => Object.assign(new Error(message), { code, ...extra });
+function createHostClient(connect, lastError = () => void 0, timeoutMs = CALL_TIMEOUT_MS) {
+  let port = null;
+  let nextId = 1;
+  const pending = /* @__PURE__ */ new Map();
+  function failAll(err) {
+    for (const [id, p] of pending) {
+      clearTimeout(p.timer);
+      p.reject(err);
+      pending.delete(id);
+    }
+  }
+  function open() {
+    if (port) return port;
+    const p = connect(HOST_NAME);
+    p.onMessage.addListener((msg) => {
+      const entry = pending.get(msg?.id);
+      if (!entry) return;
+      pending.delete(msg.id);
+      clearTimeout(entry.timer);
+      if (msg.ok) entry.resolve(msg);
+      else entry.reject(hostError(msg.error?.code ?? "cli-error", msg.error?.message ?? "host error", { resetsAt: msg.error?.resetsAt }));
+    });
+    p.onDisconnect.addListener(() => {
+      const reason = lastError() ?? "host disconnected";
+      port = null;
+      failAll(hostError("no-host", reason));
+    });
+    port = p;
+    return p;
+  }
+  function call(msg) {
+    return new Promise((resolve, reject) => {
+      const id = nextId++;
+      const timer = setTimeout(() => {
+        pending.delete(id);
+        reject(hostError("timeout", "native host did not answer"));
+      }, timeoutMs);
+      pending.set(id, { resolve, reject, timer });
+      try {
+        open().postMessage({ ...msg, id });
+      } catch (err) {
+        pending.delete(id);
+        clearTimeout(timer);
+        port = null;
+        reject(hostError("no-host", String(err?.message ?? err)));
+      }
+    });
+  }
+  return {
+    call,
+    /** Transport for cliBackend: resolves to { input, urls, searches, model }. */
+    transport: {
+      async run(req) {
+        const { id: _id, ok: _ok, ...digest } = await call({ type: "solve", ...req });
+        return digest;
+      }
+    },
+    status: () => call({ type: "status" })
+  };
+}
+function createLimitGate(now = () => Date.now()) {
+  let until = 0;
+  return {
+    /** resetsAt is seconds since epoch, as the CLI reports it. */
+    trip(resetsAt) {
+      until = resetsAt ? resetsAt * 1e3 : now() + DEFAULT_LIMIT_PAUSE_MS;
+      return until;
+    },
+    clear() {
+      until = 0;
+    },
+    /** Milliseconds timestamp when the pause ends, or 0 when not paused. */
+    activeUntil() {
+      if (until && now() >= until) until = 0;
+      return until;
+    }
+  };
+}
+
+// src/trace.js
+var TRACE_KEY = "dev:trace";
+var TRACE_LIMIT = 600;
+function sanitizeContent(content) {
+  return content.map(
+    (b) => b.type === "image" ? { type: "image", note: `${b.source?.media_type ?? "image"}, ${Math.round((b.source?.data?.length ?? 0) * 0.75)} bytes` } : b
+  );
+}
+function createTracer({ load, save, now = () => Date.now(), limit: limit2 = TRACE_LIMIT }) {
+  let chain = Promise.resolve();
+  return {
+    log(qid, ev, data = {}) {
+      const entry = { t: now(), qid: String(qid), ev, ...data };
+      chain = chain.then(async () => {
+        const events = await load();
+        events.push(entry);
+        await save(events.length > limit2 ? events.slice(-limit2) : events);
+      }).catch(() => {
+      });
+      return chain;
+    },
+    flush: () => chain
+  };
+}
+function traceBackend(backend, log, now = () => Date.now()) {
+  return {
+    open(args) {
+      log("prompt", { system: args.system, content: sanitizeContent(buildUserContent(args.form, args.question, args.images ?? [])) });
+      const session = backend.open(args);
+      let round = 0;
+      return {
+        async next(feedback) {
+          const n = ++round;
+          const started = now();
+          log("turn-start", { round: n, feedback: feedback ?? null });
+          try {
+            const turn = await session.next(feedback);
+            log("turn-end", {
+              round: n,
+              ms: now() - started,
+              model: turn.model,
+              searches: turn.searches,
+              input: turn.input,
+              urls: turn.urls,
+              steps: turn.steps ?? null
+            });
+            return turn;
+          } catch (err) {
+            log("turn-error", { round: n, ms: now() - started, code: err?.code ?? null, message: String(err?.message ?? err) });
+            throw err;
+          }
+        }
+      };
+    }
+  };
+}
+
+// src/background.js
+var MAX_PARALLEL = 4;
+var IMAGE_TYPES = /* @__PURE__ */ new Set(["image/jpeg", "image/png", "image/gif", "image/webp"]);
+var host = createHostClient((name) => chrome.runtime.connectNative(name), () => chrome.runtime.lastError?.message);
+var limitGate = createLimitGate();
+var tracer = createTracer({
+  load: async () => (await chrome.storage.local.get(TRACE_KEY))[TRACE_KEY] ?? [],
+  save: (events) => chrome.storage.local.set({ [TRACE_KEY]: events })
+});
+var inFlight = /* @__PURE__ */ new Map();
+var running = 0;
+var queue = [];
+async function settings() {
+  const s = await chrome.storage.local.get(["apiKey", "model", "effort", "enabled", "customPrompt", "backend", "debug"]);
+  return {
+    backend: s.backend === "subscription" ? "subscription" : "api",
+    apiKey: s.apiKey ?? "",
+    model: s.model ?? DEFAULT_MODEL,
+    effort: s.effort ?? DEFAULT_EFFORT,
+    enabled: s.enabled ?? true,
+    debug: s.debug ?? false,
+    customPrompt: s.customPrompt ?? ""
+  };
 }
 async function withSlot(fn) {
   if (running >= MAX_PARALLEL) await new Promise((resolve) => queue.push(resolve));
@@ -17710,34 +17968,62 @@ async function loadImages(images) {
   }
   return out;
 }
-async function solve({ formId, form, question }) {
+async function solve({ formId, form, question }, sender) {
   const cfg = await settings();
-  if (!cfg.enabled) return { ok: false, error: "disabled" };
-  if (!cfg.apiKey) return { ok: false, error: "no-api-key" };
-  const key = cacheKey(formId, question, cfg.model, cfg.customPrompt);
+  const qid = question.qid;
+  const relay = (ev, data) => {
+    if (sender?.tab?.id != null) chrome.tabs.sendMessage(sender.tab.id, { type: "trace-log", qid, ev, data }, { frameId: sender.frameId }).catch(() => {
+    });
+  };
+  const log = cfg.debug ? (ev, data) => (tracer.log(qid, ev, data), relay(ev, data)) : () => {
+  };
+  log("received", { title: question.title, kind: question.kind, backend: cfg.backend, model: cfg.model, effort: cfg.effort });
+  if (!cfg.enabled) return log("rejected", { reason: "disabled" }), { ok: false, error: "disabled" };
+  const subscription = cfg.backend === "subscription";
+  if (!subscription && !cfg.apiKey) return log("rejected", { reason: "no-api-key" }), { ok: false, error: "no-api-key" };
+  const pausedUntil = subscription ? limitGate.activeUntil() : 0;
+  if (pausedUntil) return log("rejected", { reason: "limit", until: new Date(pausedUntil).toISOString() }), { ok: false, error: "limit", resetsAt: pausedUntil };
+  const key = cacheKey(formId, question, cfg.model, cfg.customPrompt, cfg.backend);
   const cached = (await chrome.storage.session.get(key))[key];
-  if (cached) return { ok: true, result: cached };
-  if (inFlight.has(key)) return inFlight.get(key);
+  if (cached) return log("cache-hit", {}), { ok: true, result: cached };
+  if (inFlight.has(key)) return log("deduplicated", {}), inFlight.get(key);
+  const queuedAt = Date.now();
+  log("queued", { running, waiting: queue.length });
   const job = withSlot(async () => {
     const started = Date.now();
-    const client = new Anthropic({ apiKey: cfg.apiKey, dangerouslyAllowBrowser: true });
+    log("started", { waitedMs: started - queuedAt });
     const images = await loadImages(question.images);
-    const result = await solveQuestion(client, { form, question, images, model: cfg.model, effort: cfg.effort, customPrompt: cfg.customPrompt });
+    log("images", { requested: question.images.length, loaded: images.length });
+    const inner = subscription ? cliBackend(host.transport, { model: cfg.model, effort: cfg.effort }) : apiBackend(new Anthropic({ apiKey: cfg.apiKey, dangerouslyAllowBrowser: true }), { model: cfg.model, effort: cfg.effort });
+    const backend = cfg.debug ? traceBackend(inner, log) : inner;
+    const result = await solveWithBackend(backend, { form, question, images, customPrompt: cfg.customPrompt });
     result.ms = Date.now() - started;
     await chrome.storage.session.set({ [key]: result });
-    console.log("[forms-solver]", JSON.stringify({ qid: question.qid, title: question.title, ...result }));
+    log("result", { ms: result.ms, answer: result.answer, kind: result.kind, verified: result.verified, sources: result.sources, searches: result.searches });
+    console.log("[forms-solver]", JSON.stringify({ qid, title: question.title, ...result }));
     return { ok: true, result };
   }).catch((err) => {
-    console.error("[forms-solver] solve failed", question.qid, question.title, err);
+    console.error("[forms-solver] solve failed", qid, question.title, err);
+    log("failed", { code: err?.code ?? null, message: String(err?.message ?? err) });
+    if (err?.code === "limit") return { ok: false, error: "limit", resetsAt: limitGate.trip(err.resetsAt) };
+    if (err?.code) return { ok: false, error: err.code, message: String(err.message ?? err) };
     return { ok: false, error: err?.status === 401 ? "bad-api-key" : String(err?.message ?? err) };
   }).finally(() => inFlight.delete(key));
   inFlight.set(key, job);
   return job;
 }
-chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg?.type === "solve") {
-    solve(msg).then(sendResponse);
+    solve(msg, sender).then(sendResponse);
     return true;
+  }
+  if (msg?.type === "host-status") {
+    host.status().then((r) => sendResponse({ ok: true, loggedIn: r.loggedIn, subscriptionType: r.subscriptionType, limitUntil: limitGate.activeUntil() })).catch((err) => sendResponse({ ok: false, error: err?.code ?? "cli-error", message: String(err?.message ?? err), limitUntil: limitGate.activeUntil() }));
+    return true;
+  }
+  if (msg?.type === "trace") {
+    settings().then((cfg) => cfg.debug && tracer.log(msg.qid, msg.ev, msg.data));
+    return false;
   }
   if (msg?.type === "clear-cache") {
     chrome.storage.session.clear().then(() => sendResponse({ ok: true }));

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <title>Forms Solver: opcje i podgląd dev</title>
+  <style>
+    :root { color-scheme: light dark; --bg: #fff; --fg: #1f1f1f; --muted: #6b6b6b; --line: #d9d9d9; --card: #f6f6f8; --ok: #1a7f37; --bad: #c62828; --warn: #9a6700; --run: #1f5fbf; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #1e1e1e; --fg: #ececec; --muted: #a0a0a0; --line: #3a3a3a; --card: #262629; --ok: #56d364; --bad: #ff7b72; --warn: #e3b341; --run: #79b8ff; } }
+    body { margin: 0; padding: 16px; font: 13px/1.45 system-ui, sans-serif; background: var(--bg); color: var(--fg); }
+    header { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+    h1 { font-size: 16px; margin: 0 12px 0 0; }
+    button, label { font: inherit; }
+    button { padding: 4px 10px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; cursor: pointer; }
+    #hint { color: var(--muted); }
+    .q { border: 1px solid var(--line); border-radius: 8px; background: var(--card); margin-bottom: 8px; }
+    .q > summary { cursor: pointer; padding: 8px 10px; display: flex; gap: 10px; align-items: baseline; }
+    .badge { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 10px; border: 1px solid currentColor; white-space: nowrap; }
+    .done { color: var(--ok); } .failed { color: var(--bad); } .unverified { color: var(--warn); } .running { color: var(--run); } .waiting, .rejected { color: var(--muted); }
+    .title { flex: 1; overflow-wrap: anywhere; }
+    .meta { color: var(--muted); font-size: 12px; white-space: nowrap; }
+    .events { padding: 0 10px 10px; }
+    .ev { border-top: 1px solid var(--line); padding: 6px 0; }
+    .ev > summary { cursor: pointer; display: flex; gap: 10px; }
+    .ev .t { color: var(--muted); min-width: 70px; font-variant-numeric: tabular-nums; }
+    pre { margin: 6px 0 0; padding: 8px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.4 ui-monospace, monospace; max-height: 420px; overflow: auto; }
+    #settings { margin-bottom: 12px; color: var(--muted); }
+    #settings b { color: var(--fg); }
+    .empty { color: var(--muted); padding: 24px 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Forms Solver: podgląd dev</h1>
+    <label><input id="debug" type="checkbox"> tryb dev (zapisuj log)</label>
+    <label><input id="onlyProblems" type="checkbox"> tylko problemy</label>
+    <button id="copy">Kopiuj JSON</button>
+    <button id="clear">Wyczyść</button>
+    <span id="hint"></span>
+  </header>
+  <div id="settings"></div>
+  <div id="list"></div>
+  <script src="dev.js"></script>
+</body>
+</html>

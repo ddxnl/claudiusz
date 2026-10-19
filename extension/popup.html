@@ -11,17 +11,38 @@
     label { display: block; margin: 10px 0 4px; color: var(--muted); font-size: 12px; }
     input[type=password], select, textarea { width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; font: inherit; }
     textarea { resize: vertical; }
+    #installCmd { font: 11px ui-monospace, monospace; }
+    #installBox button { margin-top: 6px; }
     .row { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
     .row label { margin: 0; color: var(--fg); font-size: 13px; }
     button { margin-top: 14px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+    #hostStatus { margin-top: 8px; font-size: 12px; }
+    #hostHint { margin-top: 4px; color: var(--muted); font-size: 12px; }
+    #hostHint code { font: 11px ui-monospace, monospace; }
+    [hidden] { display: none; }
     #status { margin-top: 8px; min-height: 1.2em; color: var(--muted); font-size: 12px; }
     kbd { font: 11px ui-monospace, monospace; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
   </style>
 </head>
 <body>
   <h1>Forms Solver</h1>
-  <label for="apiKey">Klucz Anthropic API</label>
-  <input id="apiKey" type="password" autocomplete="off" placeholder="sk-ant-...">
+  <label for="backend">Źródło odpowiedzi</label>
+  <select id="backend">
+    <option value="api">Klucz API</option>
+    <option value="subscription">Subskrypcja (Claude Code)</option>
+  </select>
+  <div id="apiBox">
+    <label for="apiKey">Klucz Anthropic API</label>
+    <input id="apiKey" type="password" autocomplete="off" placeholder="sk-ant-...">
+  </div>
+  <div id="hostBox" hidden>
+    <div id="hostStatus">Sprawdzam…</div>
+    <div id="hostHint"></div>
+    <div id="installBox" hidden>
+      <textarea id="installCmd" rows="3" readonly></textarea>
+      <button id="copyCmd">Kopiuj komendę</button>
+    </div>
+  </div>
   <label for="model">Model</label>
   <select id="model">
     <option value="claude-sonnet-5-5">Claude Sonnet 5.5 (domyślny)</option>

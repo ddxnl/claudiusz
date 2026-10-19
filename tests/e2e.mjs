@@ -1,10 +1,14 @@
 // End-to-end: real Chromium with the extension loaded, real Claude API, live test form.
 // Usage: ANTHROPIC_API_KEY=... node tests/e2e.mjs   (never submits the form)
+//        E2E_BACKEND=subscription node tests/e2e.mjs   (no API key: uses the logged-in Claude Code CLI via the native host)
 import { chromium } from "playwright";
+import { execFileSync } from "node:child_process";
 import { mkdtempSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { classifyUrl } from "../src/trust.js";
+import { findClaude } from "../host/host.mjs";
+import { install } from "../scripts/install-host.mjs";
 
 const FORM_URL =
   process.env.FORM_URL ??
@@ -14,15 +18,28 @@ const TIMEOUT_MS = 6 * 60_000;
 try {
   process.loadEnvFile(".env"); // optional: ANTHROPIC_API_KEY=... in .env (gitignored)
 } catch {}
+const subscription = process.env.E2E_BACKEND === "subscription";
 const apiKey = process.env.ANTHROPIC_API_KEY;
-if (!apiKey) {
-  console.error("Set ANTHROPIC_API_KEY (env or .env file) first.");
+if (subscription) {
+  const claude = findClaude();
+  let loggedIn = false;
+  try {
+    loggedIn = claude && JSON.parse(execFileSync(claude, ["auth", "status"], { encoding: "utf8", env: { ...process.env, ANTHROPIC_API_KEY: "" } })).loggedIn === true;
+  } catch {}
+  if (!loggedIn) {
+    console.log("SKIP  Claude Code CLI is missing or not logged in.");
+    process.exit(0);
+  }
+} else if (!apiKey) {
+  console.error("Set ANTHROPIC_API_KEY (env or .env file) first, or run with E2E_BACKEND=subscription.");
   process.exit(2);
 }
 
 const ext = resolve("extension");
 mkdirSync(OUT, { recursive: true });
-const context = await chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), "forms-solver-")), {
+const profile = mkdtempSync(join(tmpdir(), "forms-solver-"));
+if (subscription) install({ dir: join(profile, "NativeMessagingHosts") }); // Chromium also reads host manifests from the profile dir
+const context = await chromium.launchPersistentContext(profile, {
   channel: "chromium",
   headless: true,
   args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`],
@@ -37,7 +54,10 @@ const check = (ok, msg) => {
 
 try {
   const sw = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
-  await sw.evaluate((key) => chrome.storage.local.set({ apiKey: key, enabled: true }), apiKey);
+  await sw.evaluate(
+    (cfg) => chrome.storage.local.set(cfg),
+    subscription ? { backend: "subscription", enabled: true } : { apiKey, backend: "api", enabled: true }
+  );
 
   const page = await context.newPage();
   await page.goto(FORM_URL, { waitUntil: "networkidle" });

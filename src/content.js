@@ -19,24 +19,72 @@ const TEXT_KINDS = new Set(["text", "paragraph", "date", "time"]);
 
 // ---------- prefetch ----------
 
+// ---------- dev console ----------
+// One line per load always (shows which version runs); with "Tryb dev" on, every step is printed in this page's console.
+
+const LOG_STYLE = "color:#7a5af8;font-weight:bold";
+const log = (...args) => console.log("%c[forms-solver]", LOG_STYLE, ...args);
+let debug = false;
+
+log(`v${chrome.runtime.getManifest().version} załadowany`, window === window.top ? "(strona)" : "(iframe)", location.href);
+
+function printEvent(qid, ev, data) {
+  const title = questions.get(qid)?.title ?? data?.title ?? "";
+  const label = `${qid === "page" ? "strona" : `#${qid} ${title}`.trim()} · ${ev}`;
+  if (ev === "prompt") {
+    console.groupCollapsed("%c[forms-solver]", LOG_STYLE, label);
+    console.log("system:\n" + data.system);
+    for (const block of data.content) console.log(block.type === "text" ? block.text : block);
+    console.groupEnd();
+  } else {
+    log(label, data && Object.keys(data).length ? data : "");
+  }
+}
+
+chrome.runtime.onMessage.addListener((msg) => {
+  if (msg?.type === "trace-log" && debug) printEvent(msg.qid, msg.ev, msg.data);
+});
+chrome.storage.local.get("debug").then((s) => (debug = s.debug ?? false));
+
+let lastScanLog = "";
+function traceScan(state) {
+  const sig = JSON.stringify(state);
+  if (sig === lastScanLog) return;
+  lastScanLog = sig;
+  trace("page", "scan", { ...state, frame: window === window.top ? "top" : "iframe", url: location.href });
+}
+
+// Writes to this page's console and, so the dev page has it too, to the service worker (which drops it unless "debug" is on).
+const trace = (qid, ev, data = {}) => {
+  if (debug) printEvent(qid, ev, data);
+  chrome.runtime.sendMessage({ type: "trace", qid, ev, data }).catch(() => {});
+};
+
 async function request(qid) {
   if (requested.has(qid)) return;
   requested.add(qid);
+  trace(qid, "detected", { title: questions.get(qid)?.title, kind: questions.get(qid)?.kind });
   let res = null;
   try {
     res = await chrome.runtime.sendMessage({ type: "solve", formId, form, question: questions.get(qid) });
   } catch {}
   if (!res?.ok) {
     failed.add(qid); // retried when settings change
+    trace(qid, "page-failed", { error: res?.error ?? "no response from the service worker" });
     return;
   }
+  trace(qid, "page-answered", {});
   answers.set(qid, res.result.answer);
   onAnswer(qid);
 }
 
 function scan() {
-  if (!enabled) return;
+  if (!enabled) {
+    traceScan({ enabled: false, found: 0 });
+    return;
+  }
   const parsed = parseForm(document);
+  traceScan({ enabled: true, found: parsed.questions.length });
   form = { title: parsed.title, description: parsed.description, url: location.href };
   for (const { holder, question } of parsed.questions) {
     holderQid.set(holder, question.qid);
@@ -58,7 +106,11 @@ new MutationObserver((records) => {
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== "local") return;
   if ("enabled" in changes) enabled = changes.enabled.newValue ?? true;
-  if (enabled && (changes.apiKey || changes.model || changes.effort || changes.enabled)) {
+  if ("debug" in changes) {
+    debug = changes.debug.newValue ?? false;
+    log(debug ? "tryb dev włączony: zdarzenia pojawią się tutaj" : "tryb dev wyłączony");
+  }
+  if (enabled && (changes.apiKey || changes.backend || changes.model || changes.effort || changes.enabled)) {
     for (const qid of failed) requested.delete(qid);
     failed.clear();
     scan();
