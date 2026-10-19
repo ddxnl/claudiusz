@@ -1,0 +1,120 @@
+{
+  "extDescription": {
+    "message": "Solves Google Forms questions with Claude: click a text field or hover the correct option."
+  },
+  "commandToggle": {
+    "message": "Toggle Forms Solver on/off"
+  },
+  "backendLabel": {
+    "message": "Answer source"
+  },
+  "optApi": {
+    "message": "API key"
+  },
+  "optSubscription": {
+    "message": "Subscription (Claude Code)"
+  },
+  "apiKeyLabel": {
+    "message": "Anthropic API key"
+  },
+  "hostChecking": {
+    "message": "Checking…"
+  },
+  "modelLabel": {
+    "message": "Model"
+  },
+  "modelSonnet": {
+    "message": "Claude Sonnet 5.5 (default)"
+  },
+  "effortLabel": {
+    "message": "Effort"
+  },
+  "effortLow": {
+    "message": "low – fastest"
+  },
+  "effortMedium": {
+    "message": "medium (default)"
+  },
+  "effortHigh": {
+    "message": "high – most accurate"
+  },
+  "customPromptLabel": {
+    "message": "Custom instructions (answer style)"
+  },
+  "enabledLabel": {
+    "message": "Automatic solving"
+  },
+  "copyCommand": {
+    "message": "Copy command"
+  },
+  "clearCache": {
+    "message": "Clear answer cache"
+  },
+  "saved": {
+    "message": "Saved."
+  },
+  "savedKey": {
+    "message": "Key saved."
+  },
+  "savedInstructions": {
+    "message": "Instructions saved."
+  },
+  "statusEnabled": {
+    "message": "Enabled."
+  },
+  "statusDisabled": {
+    "message": "Disabled."
+  },
+  "cacheCleared": {
+    "message": "Cache cleared – refresh the form."
+  },
+  "commandCopied": {
+    "message": "Command copied."
+  },
+  "limitReached": {
+    "message": "Subscription limit reached, resumes around $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "limitHint": {
+    "message": "Questions are not sent until then. You can switch to an API key."
+  },
+  "hostConnected": {
+    "message": "Connected to Claude Code."
+  },
+  "hostConnectedPlan": {
+    "message": "Connected to Claude Code ($P1$ plan).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "notLoggedIn": {
+    "message": "Claude Code is not logged in."
+  },
+  "notLoggedInHint": {
+    "message": "Run in a terminal: claude, then /login."
+  },
+  "noCli": {
+    "message": "Claude Code not found."
+  },
+  "noCliHint": {
+    "message": "Install Claude Code and log in (claude, /login), then paste into a terminal:"
+  },
+  "noHost": {
+    "message": "Local helper missing."
+  },
+  "noHostHint": {
+    "message": "Paste into a terminal, then reload the extension:"
+  },
+  "hostError": {
+    "message": "Helper error."
+  },
+  "enabledHint": {
+    "message": "Shortcut to start/stop solving:"
+  }
+}

@@ -1,0 +1,120 @@
+{
+  "extDescription": {
+    "message": "Resuelve preguntas de Formularios de Google con Claude: haz clic en un campo de texto o pasa el cursor sobre la opción correcta."
+  },
+  "commandToggle": {
+    "message": "Activar/desactivar Forms Solver"
+  },
+  "backendLabel": {
+    "message": "Fuente de respuestas"
+  },
+  "optApi": {
+    "message": "Clave de API"
+  },
+  "optSubscription": {
+    "message": "Suscripción (Claude Code)"
+  },
+  "apiKeyLabel": {
+    "message": "Clave de API de Anthropic"
+  },
+  "hostChecking": {
+    "message": "Comprobando…"
+  },
+  "modelLabel": {
+    "message": "Modelo"
+  },
+  "modelSonnet": {
+    "message": "Claude Sonnet 5.5 (predeterminado)"
+  },
+  "effortLabel": {
+    "message": "Esfuerzo (effort)"
+  },
+  "effortLow": {
+    "message": "low – más rápido"
+  },
+  "effortMedium": {
+    "message": "medium (predeterminado)"
+  },
+  "effortHigh": {
+    "message": "high – más preciso"
+  },
+  "customPromptLabel": {
+    "message": "Instrucciones propias (estilo de respuesta)"
+  },
+  "enabledLabel": {
+    "message": "Resolución automática"
+  },
+  "copyCommand": {
+    "message": "Copiar comando"
+  },
+  "clearCache": {
+    "message": "Borrar caché de respuestas"
+  },
+  "saved": {
+    "message": "Guardado."
+  },
+  "savedKey": {
+    "message": "Clave guardada."
+  },
+  "savedInstructions": {
+    "message": "Instrucciones guardadas."
+  },
+  "statusEnabled": {
+    "message": "Activado."
+  },
+  "statusDisabled": {
+    "message": "Desactivado."
+  },
+  "cacheCleared": {
+    "message": "Caché borrada: actualiza el formulario."
+  },
+  "commandCopied": {
+    "message": "Comando copiado."
+  },
+  "limitReached": {
+    "message": "Límite de la suscripción alcanzado, se reanuda hacia las $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "limitHint": {
+    "message": "Hasta entonces no se envían preguntas. Puedes cambiar a una clave de API."
+  },
+  "hostConnected": {
+    "message": "Conectado a Claude Code."
+  },
+  "hostConnectedPlan": {
+    "message": "Conectado a Claude Code (plan $P1$).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "notLoggedIn": {
+    "message": "Claude Code no ha iniciado sesión."
+  },
+  "notLoggedInHint": {
+    "message": "Ejecuta en la terminal: claude, y luego /login."
+  },
+  "noCli": {
+    "message": "No se encontró Claude Code."
+  },
+  "noCliHint": {
+    "message": "Instala Claude Code e inicia sesión (claude, /login); luego pega en la terminal:"
+  },
+  "noHost": {
+    "message": "Falta el asistente local."
+  },
+  "noHostHint": {
+    "message": "Pega en la terminal y luego recarga la extensión:"
+  },
+  "hostError": {
+    "message": "Error del asistente."
+  },
+  "enabledHint": {
+    "message": "Atajo para iniciar/detener la resolución:"
+  }
+}

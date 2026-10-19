@@ -1,0 +1,120 @@
+{
+  "extDescription": {
+    "message": "用 Claude 解答 Google 表单题目：点击文本框或将鼠标悬停在正确选项上。"
+  },
+  "commandToggle": {
+    "message": "开启/关闭 Forms Solver"
+  },
+  "backendLabel": {
+    "message": "答案来源"
+  },
+  "optApi": {
+    "message": "API 密钥"
+  },
+  "optSubscription": {
+    "message": "订阅（Claude Code）"
+  },
+  "apiKeyLabel": {
+    "message": "Anthropic API 密钥"
+  },
+  "hostChecking": {
+    "message": "检查中…"
+  },
+  "modelLabel": {
+    "message": "模型"
+  },
+  "modelSonnet": {
+    "message": "Claude Sonnet 5.5（默认）"
+  },
+  "effortLabel": {
+    "message": "推理强度（effort）"
+  },
+  "effortLow": {
+    "message": "low – 最快"
+  },
+  "effortMedium": {
+    "message": "medium（默认）"
+  },
+  "effortHigh": {
+    "message": "high – 最准确"
+  },
+  "customPromptLabel": {
+    "message": "自定义指令（回答风格）"
+  },
+  "enabledLabel": {
+    "message": "自动解答"
+  },
+  "copyCommand": {
+    "message": "复制命令"
+  },
+  "clearCache": {
+    "message": "清除答案缓存"
+  },
+  "saved": {
+    "message": "已保存。"
+  },
+  "savedKey": {
+    "message": "密钥已保存。"
+  },
+  "savedInstructions": {
+    "message": "指令已保存。"
+  },
+  "statusEnabled": {
+    "message": "已启用。"
+  },
+  "statusDisabled": {
+    "message": "已停用。"
+  },
+  "cacheCleared": {
+    "message": "缓存已清除 – 请刷新表单。"
+  },
+  "commandCopied": {
+    "message": "命令已复制。"
+  },
+  "limitReached": {
+    "message": "订阅额度已用完，约 $P1$ 恢复。",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "limitHint": {
+    "message": "在此之前不会发送问题。你可以改用 API 密钥。"
+  },
+  "hostConnected": {
+    "message": "已连接到 Claude Code。"
+  },
+  "hostConnectedPlan": {
+    "message": "已连接到 Claude Code（$P1$ 套餐）。",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "notLoggedIn": {
+    "message": "Claude Code 未登录。"
+  },
+  "notLoggedInHint": {
+    "message": "在终端运行：claude，然后输入 /login。"
+  },
+  "noCli": {
+    "message": "未找到 Claude Code。"
+  },
+  "noCliHint": {
+    "message": "安装 Claude Code 并登录（claude、/login），然后粘贴到终端："
+  },
+  "noHost": {
+    "message": "缺少本地助手。"
+  },
+  "noHostHint": {
+    "message": "粘贴到终端，然后重新加载扩展："
+  },
+  "hostError": {
+    "message": "助手出错。"
+  },
+  "enabledHint": {
+    "message": "开始/停止解答的快捷键："
+  }
+}

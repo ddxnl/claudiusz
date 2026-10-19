@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pl">
+<html>
 <head>
   <meta charset="utf-8">
   <title>Forms Solver</title>
@@ -20,44 +20,46 @@
     #hostHint { margin-top: 4px; color: var(--muted); font-size: 12px; }
     #hostHint code { font: 11px ui-monospace, monospace; }
     [hidden] { display: none; }
+    #enabledHint { margin: 2px 0 0 24px; color: var(--muted); font-size: 12px; }
     #status { margin-top: 8px; min-height: 1.2em; color: var(--muted); font-size: 12px; }
     kbd { font: 11px ui-monospace, monospace; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
   </style>
 </head>
 <body>
   <h1>Forms Solver</h1>
-  <label for="backend">Źródło odpowiedzi</label>
+  <label for="backend" data-i18n="backendLabel">Answer source</label>
   <select id="backend">
-    <option value="api">Klucz API</option>
-    <option value="subscription">Subskrypcja (Claude Code)</option>
+    <option value="api" data-i18n="optApi">API key</option>
+    <option value="subscription" data-i18n="optSubscription">Subscription (Claude Code)</option>
   </select>
   <div id="apiBox">
-    <label for="apiKey">Klucz Anthropic API</label>
+    <label for="apiKey" data-i18n="apiKeyLabel">Anthropic API key</label>
     <input id="apiKey" type="password" autocomplete="off" placeholder="sk-ant-...">
   </div>
   <div id="hostBox" hidden>
-    <div id="hostStatus">Sprawdzam…</div>
+    <div id="hostStatus" data-i18n="hostChecking">Checking…</div>
     <div id="hostHint"></div>
     <div id="installBox" hidden>
       <textarea id="installCmd" rows="3" readonly></textarea>
-      <button id="copyCmd">Kopiuj komendę</button>
+      <button id="copyCmd" data-i18n="copyCommand">Copy command</button>
     </div>
   </div>
-  <label for="model">Model</label>
+  <label for="model" data-i18n="modelLabel">Model</label>
   <select id="model">
-    <option value="claude-sonnet-5-5">Claude Sonnet 5.5 (domyślny)</option>
+    <option value="claude-sonnet-5-5" data-i18n="modelSonnet">Claude Sonnet 5.5 (default)</option>
     <option value="claude-opus-5-5">Claude Opus 5.5</option>
   </select>
-  <label for="effort">Wysiłek (effort)</label>
+  <label for="effort" data-i18n="effortLabel">Effort</label>
   <select id="effort">
-    <option value="low">low – najszybciej</option>
-    <option value="medium">medium (domyślny)</option>
-    <option value="high">high – najdokładniej</option>
+    <option value="low" data-i18n="effortLow">low – fastest</option>
+    <option value="medium" data-i18n="effortMedium">medium (default)</option>
+    <option value="high" data-i18n="effortHigh">high – most accurate</option>
   </select>
-  <label for="customPrompt">Własne instrukcje (styl odpowiedzi)</label>
+  <label for="customPrompt" data-i18n="customPromptLabel">Custom instructions (answer style)</label>
   <textarea id="customPrompt" rows="4" maxlength="1000"></textarea>
-  <div class="row"><input id="enabled" type="checkbox"><label for="enabled">Włączony <kbd>Alt+Shift+G</kbd></label></div>
-  <button id="clear">Wyczyść cache odpowiedzi</button>
+  <div class="row"><input id="enabled" type="checkbox"><label for="enabled" data-i18n="enabledLabel">Automatic solving</label></div>
+  <div id="enabledHint"><span data-i18n="enabledHint">Shortcut to start/stop solving:</span> <kbd>Alt+Shift+G</kbd></div>
+  <button id="clear" data-i18n="clearCache">Clear answer cache</button>
   <div id="status"></div>
   <script src="popup.js"></script>
 </body>

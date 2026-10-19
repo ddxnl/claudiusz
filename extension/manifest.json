@@ -2,8 +2,9 @@
   "manifest_version": 3,
   "name": "Forms Solver",
   "version": "0.1.1",
+  "default_locale": "en",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA6LKZZ2Wm7zM/7YwDHkfQboplLa3VphevS3NOAENEFJvpvXei9c8VurDYPK+DpJp109E8jgaCw1Zs8INCy18EntK5Ss/qsnBmn/GnmKN8p8aqdP8SVVO91oXQ03uH3TPz1plahByU5nR0bHgub2yGm7+5A40ySuWUcEHHTIU7Clrk8DQpWe5fTd+QiuZWkE79QaZcMcpAihUYIPXf54D5Ql2Ly0A+xGdZxWGliZP9LNvTBzbSGKeiPcx98zZwid6JidbDM8qKWVvzjAD0UKthqIIyh/TPjdgshO78HC3myBsF0GFyMZ/I/1gJssOFEoLHLLklgwbRjqcDzCJLNxlPGwIDAQAB",
-  "description": "Solves Google Forms questions with Claude: click a text field or hover the correct option.",
+  "description": "__MSG_extDescription__",
   "permissions": [
     "storage",
     "nativeMessaging"
@@ -39,7 +40,7 @@
       "suggested_key": {
         "default": "Alt+Shift+G"
       },
-      "description": "Toggle Forms Solver on/off"
+      "description": "__MSG_commandToggle__"
     }
   }
 }

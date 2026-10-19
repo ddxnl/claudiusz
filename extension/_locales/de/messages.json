@@ -1,0 +1,120 @@
+{
+  "extDescription": {
+    "message": "Löst Google-Formulare-Fragen mit Claude: ein Textfeld anklicken oder die richtige Option mit der Maus berühren."
+  },
+  "commandToggle": {
+    "message": "Forms Solver ein-/ausschalten"
+  },
+  "backendLabel": {
+    "message": "Antwortquelle"
+  },
+  "optApi": {
+    "message": "API-Schlüssel"
+  },
+  "optSubscription": {
+    "message": "Abo (Claude Code)"
+  },
+  "apiKeyLabel": {
+    "message": "Anthropic-API-Schlüssel"
+  },
+  "hostChecking": {
+    "message": "Prüfe…"
+  },
+  "modelLabel": {
+    "message": "Modell"
+  },
+  "modelSonnet": {
+    "message": "Claude Sonnet 5.5 (Standard)"
+  },
+  "effortLabel": {
+    "message": "Aufwand (effort)"
+  },
+  "effortLow": {
+    "message": "low – am schnellsten"
+  },
+  "effortMedium": {
+    "message": "medium (Standard)"
+  },
+  "effortHigh": {
+    "message": "high – am genauesten"
+  },
+  "customPromptLabel": {
+    "message": "Eigene Anweisungen (Antwortstil)"
+  },
+  "enabledLabel": {
+    "message": "Automatisches Lösen"
+  },
+  "copyCommand": {
+    "message": "Befehl kopieren"
+  },
+  "clearCache": {
+    "message": "Antwort-Cache leeren"
+  },
+  "saved": {
+    "message": "Gespeichert."
+  },
+  "savedKey": {
+    "message": "Schlüssel gespeichert."
+  },
+  "savedInstructions": {
+    "message": "Anweisungen gespeichert."
+  },
+  "statusEnabled": {
+    "message": "Aktiviert."
+  },
+  "statusDisabled": {
+    "message": "Deaktiviert."
+  },
+  "cacheCleared": {
+    "message": "Cache geleert – Formular neu laden."
+  },
+  "commandCopied": {
+    "message": "Befehl kopiert."
+  },
+  "limitReached": {
+    "message": "Abo-Limit erreicht, weiter gegen $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "limitHint": {
+    "message": "Bis dahin werden keine Fragen gesendet. Du kannst auf einen API-Schlüssel wechseln."
+  },
+  "hostConnected": {
+    "message": "Mit Claude Code verbunden."
+  },
+  "hostConnectedPlan": {
+    "message": "Mit Claude Code verbunden (Tarif $P1$).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "notLoggedIn": {
+    "message": "Claude Code ist nicht angemeldet."
+  },
+  "notLoggedInHint": {
+    "message": "Im Terminal ausführen: claude, dann /login."
+  },
+  "noCli": {
+    "message": "Claude Code nicht gefunden."
+  },
+  "noCliHint": {
+    "message": "Claude Code installieren und anmelden (claude, /login), dann im Terminal einfügen:"
+  },
+  "noHost": {
+    "message": "Lokaler Helfer fehlt."
+  },
+  "noHostHint": {
+    "message": "Im Terminal einfügen und danach die Erweiterung neu laden:"
+  },
+  "hostError": {
+    "message": "Fehler des Helfers."
+  },
+  "enabledHint": {
+    "message": "Tastenkürzel zum Starten/Stoppen des Lösens:"
+  }
+}
