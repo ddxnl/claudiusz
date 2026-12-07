@@ -21,7 +21,7 @@ function showBackend() {
   if (subscription) checkHost();
 }
 
-const INSTALL_CMD = "curl -fsSL https://raw.githubusercontent.com/DanielSzewczuk/claudiusz/main/scripts/install.sh | sh";
+const INSTALL_CMD = "curl -fsSL https://raw.githubusercontent.com/ddxnl/claudiusz/main/scripts/install.sh | sh";
 
 function setHost(text, hint = "", install = false) {
   $("hostStatus").textContent = text;

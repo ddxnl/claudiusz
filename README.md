@@ -68,7 +68,7 @@ Answers can come from your Claude plan instead of paid API usage. The extension 
 1. Install [Claude Code](https://claude.com/claude-code) and log in (run `claude`, then `/login`).
 2. Choose **Subscription (Claude Code)** in the popup. If the helper is missing, the popup shows a one-line command. Paste it into a terminal:
    ```sh
-   curl -fsSL https://raw.githubusercontent.com/DanielSzewczuk/claudiusz/main/scripts/install.sh | sh
+   curl -fsSL https://raw.githubusercontent.com/ddxnl/claudiusz/main/scripts/install.sh | sh
    ```
    From a clone, `npm run install-host` does the same. It registers the helper in every detected Chromium browser (Chrome, Chromium, Helium, Brave, Edge on macOS and Linux). Remove it with `npm run install-host -- --uninstall`.
 3. Reload the extension and reopen the popup. It shows whether the helper and login work.
@@ -131,6 +131,10 @@ Translations live in `extension/_locales/<lang>/messages.json`. To add a languag
 ## Contributing
 
 Issues and pull requests are welcome. Please run `npm test` before opening a PR and keep changes focused.
+
+## Disclaimer
+
+Forms Solver is an independent, unofficial project. It is not affiliated with, endorsed by or sponsored by Anthropic. "Anthropic" and "Claude" are trademarks of Anthropic, PBC, used here only to name the service the extension works with.
 
 ## License
 

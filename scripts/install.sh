@@ -1,6 +1,6 @@
 #!/bin/sh
 # One-line installer for the Forms Solver native host (the "Subskrypcja" backend).
-# Usage: curl -fsSL https://raw.githubusercontent.com/DanielSzewczuk/claudiusz/main/scripts/install.sh | sh
+# Usage: curl -fsSL https://raw.githubusercontent.com/ddxnl/claudiusz/main/scripts/install.sh | sh
 set -e
 command -v node >/dev/null 2>&1 || { echo "Potrzebny Node.js (https://nodejs.org)." >&2; exit 1; }
 dir="$HOME/.forms-solver"
