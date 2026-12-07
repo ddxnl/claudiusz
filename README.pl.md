@@ -10,6 +10,29 @@ Rozszerzenie Chrome (MV3), które rozwiązuje pytania w Google Forms przy pomocy
 - Obrazki z pytań i opcji trafiają do modelu.
 - Model sprawdza odpowiedzi w sieci. Jeśli czegoś nie wie, od razu szuka. Strony typu Brainly, ściągi i social media są zablokowane. Odpowiedź uznaje się za potwierdzoną, gdy wspiera ją 1 źródło autorytatywne albo 2 niezależne domeny (sprawdza to kod, nie tylko prompt).
 
+## Etyczne użycie
+
+Forms Solver służy do uczenia się, eksperymentowania i tworzenia z AI. To **nie** jest narzędzie do oszukiwania.
+
+Proszę nie używać go do:
+
+- rozwiązywania sprawdzianów, kartkówek, egzaminów ani żadnych ocenianych zadań, jeśli nauczyciel lub szkoła nie zezwolili na pomoc z zewnątrz albo na AI,
+- oddawania odpowiedzi wygenerowanych przez AI jako własnej pracy, gdy zasady mówią, że praca ma być samodzielna,
+- wypełniania formularzy lub ankiet za inne osoby ani formularzy, których nie wolno Ci udostępniać osobom trzecim.
+
+Dobre sposoby użycia:
+
+- ćwiczenie na własnych formularzach i próbnych testach: najpierw odpowiedz samodzielnie, potem porównaj z modelem i sprawdź, dlaczego odpowiedź się różni,
+- sprawdzenie swojej pracy po tym, jak zrobisz ją samodzielnie,
+- testowanie i rozwijanie rozszerzenia na własnych formularzach, np. testowym,
+- sprawdzanie, jak AI radzi sobie z różnymi typami pytań i gdzie się myli. Myli się, więc każdą odpowiedź zweryfikuj, zanim jej zaufasz.
+
+Zasady:
+
+- Stosuj się do zasad swojej szkoły, nauczyciela i egzaminu dotyczących AI. Jeśli nie masz pewności, najpierw zapytaj nauczyciela.
+- Ocena zdobyta nieuczciwie nie oznacza, że znasz materiał. Oszukiwanie szkodzi najbardziej Tobie.
+- Za sposób użycia tego oprogramowania odpowiadasz Ty. Autorzy nie popierają użycia łamiącego zasady szkoły lub właściciela formularza. Oprogramowanie jest udostępnione w stanie „takim, jakie jest” (patrz [Licencja](#licencja)).
+
 ## Instalacja
 ```
 npm install

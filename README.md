@@ -16,6 +16,29 @@ Built for Chromium browsers. The helper installer knows Chrome, Chromium, Helium
 - **Custom style**: add your own instructions for the answer style.
 - **Local only**: your key and logs stay in `chrome.storage.local`. There is no server of ours in between.
 
+## Ethical use
+
+Forms Solver is about learning, experimenting and building with AI. It is **not** a tool for cheating.
+
+Please do not use it to:
+
+- solve tests, quizzes, exams or any graded task when your teacher or school has not allowed outside help or AI,
+- hand in AI-generated answers as your own work when the rules say the work must be yours,
+- fill in forms or surveys for other people, or on forms you are not allowed to share with a third party.
+
+Good ways to use it:
+
+- practise on your own forms and mock tests: answer first, then compare with the model and read why an answer differs,
+- check your work after you have done it yourself,
+- test and develop the extension on forms you own, such as a test form,
+- explore how AI handles different question types and where it gets things wrong. It does get things wrong, so always verify an answer before you trust it.
+
+Ground rules:
+
+- Follow the rules of your school, your teacher and the exam on using AI. If you are not sure, ask your teacher first.
+- A grade you did not earn does not mean you know the material. Cheating hurts you most.
+- You are responsible for how you use this software. The authors do not support use that breaks the rules of your school or of the form's owner. The software is provided as is (see [License](#license)).
+
 ## Install
 
 You need Node.js and npm.
