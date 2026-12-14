@@ -19,6 +19,9 @@
     #hostStatus { margin-top: 8px; font-size: 12px; }
     #hostHint { margin-top: 4px; color: var(--muted); font-size: 12px; }
     #hostHint code { font: 11px ui-monospace, monospace; }
+    #providerHint { margin-top: 6px; color: var(--muted); font-size: 12px; }
+    #providerHint p { margin: 0 0 4px; }
+    #allowAccess { margin-top: 6px; }
     [hidden] { display: none; }
     #enabledHint { margin: 2px 0 0 24px; color: var(--muted); font-size: 12px; }
     #status { margin-top: 8px; min-height: 1.2em; color: var(--muted); font-size: 12px; }
@@ -28,13 +31,12 @@
 <body>
   <h1>Forms Solver</h1>
   <label for="backend" data-i18n="backendLabel">Answer source</label>
-  <select id="backend">
-    <option value="api" data-i18n="optApi">API key</option>
-    <option value="subscription" data-i18n="optSubscription">Subscription (Claude Code)</option>
-  </select>
+  <select id="backend"></select>
   <div id="apiBox">
-    <label for="apiKey" data-i18n="apiKeyLabel">Anthropic API key</label>
+    <label for="apiKey" id="apiKeyLabel" data-i18n="apiKeyLabel">Anthropic API key</label>
     <input id="apiKey" type="password" autocomplete="off" placeholder="sk-ant-...">
+    <div id="providerHint" hidden></div>
+    <button id="allowAccess" hidden></button>
   </div>
   <div id="hostBox" hidden>
     <div id="hostStatus" data-i18n="hostChecking">Checking…</div>
@@ -45,16 +47,15 @@
     </div>
   </div>
   <label for="model" data-i18n="modelLabel">Model</label>
-  <select id="model">
-    <option value="claude-sonnet-5-5" data-i18n="modelSonnet">Claude Sonnet 5.5 (default)</option>
-    <option value="claude-opus-5-5">Claude Opus 5.5</option>
-  </select>
-  <label for="effort" data-i18n="effortLabel">Effort</label>
-  <select id="effort">
-    <option value="low" data-i18n="effortLow">low – fastest</option>
-    <option value="medium" data-i18n="effortMedium">medium (default)</option>
-    <option value="high" data-i18n="effortHigh">high – most accurate</option>
-  </select>
+  <select id="model"></select>
+  <div id="effortBox">
+    <label for="effort" data-i18n="effortLabel">Effort</label>
+    <select id="effort">
+      <option value="low" data-i18n="effortLow">low – fastest</option>
+      <option value="medium" data-i18n="effortMedium">medium (default)</option>
+      <option value="high" data-i18n="effortHigh">high – most accurate</option>
+    </select>
+  </div>
   <label for="customPrompt" data-i18n="customPromptLabel">Custom instructions (answer style)</label>
   <textarea id="customPrompt" rows="4" maxlength="1000"></textarea>
   <div class="row"><input id="enabled" type="checkbox"><label for="enabled" data-i18n="enabledLabel">Automatic solving</label></div>

@@ -23,8 +23,13 @@
   "modelLabel": {
     "message": "Modell"
   },
-  "modelSonnet": {
-    "message": "Claude Sonnet 5.5 (Standard)"
+  "modelWithDefault": {
+    "message": "$L$ (Standard)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
   },
   "effortLabel": {
     "message": "Aufwand (effort)"
@@ -116,5 +121,32 @@
   },
   "enabledHint": {
     "message": "Tastenkürzel zum Starten/Stoppen des Lösens:"
+  },
+  "apiKeyLabelFor": {
+    "message": "$P$ API-Schlüssel",
+    "placeholders": {
+      "p": {
+        "content": "$1"
+      }
+    }
+  },
+  "allowAccess": {
+    "message": "Zugriff auf $H$ erlauben",
+    "placeholders": {
+      "h": {
+        "content": "$1"
+      }
+    }
+  },
+  "dataGoesTo": {
+    "message": "Schlüssel, Fragetext und Bilder werden nur an $H$ gesendet.",
+    "placeholders": {
+      "h": {
+        "content": "$1"
+      }
+    }
+  },
+  "noWebHint": {
+    "message": "Dieser Anbieter hat keine Websuche. Die Antworten stammen aus dem Wissen des Modells und werden nicht überprüft."
   }
 }

@@ -23,8 +23,13 @@
   "modelLabel": {
     "message": "模型"
   },
-  "modelSonnet": {
-    "message": "Claude Sonnet 5.5（默认）"
+  "modelWithDefault": {
+    "message": "$L$（默认）",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
   },
   "effortLabel": {
     "message": "推理强度（effort）"
@@ -116,5 +121,32 @@
   },
   "enabledHint": {
     "message": "开始/停止解答的快捷键："
+  },
+  "apiKeyLabelFor": {
+    "message": "$P$ API 密钥",
+    "placeholders": {
+      "p": {
+        "content": "$1"
+      }
+    }
+  },
+  "allowAccess": {
+    "message": "允许访问 $H$",
+    "placeholders": {
+      "h": {
+        "content": "$1"
+      }
+    }
+  },
+  "dataGoesTo": {
+    "message": "密钥、题目文字和图片只会发送到 $H$。",
+    "placeholders": {
+      "h": {
+        "content": "$1"
+      }
+    }
+  },
+  "noWebHint": {
+    "message": "此提供商没有网络搜索。答案来自模型自身的知识，未经验证。"
   }
 }

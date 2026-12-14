@@ -2,6 +2,7 @@
 // No Node or Chrome APIs here, so the same file is used by the host, the service worker and the tests.
 import { BLOCKED_DOMAINS, urlKey } from "./trust.js";
 import { buildAnswerTool, buildUserContent, DEFAULT_MODEL, DEFAULT_EFFORT } from "./solver.js";
+import { isModelId } from "./remote-config.js";
 
 export const CLI_TOOLS = ["WebSearch", "WebFetch"];
 
@@ -11,6 +12,8 @@ Tooling in this session: the search tool is WebSearch and the page tool is WebFe
 
 /** Arguments for one isolated `claude -p` run: only web tools, no MCP servers, no session files, nothing from user settings. */
 export function buildCliArgs({ model = DEFAULT_MODEL, effort = DEFAULT_EFFORT, schema, system }) {
+  // The model id can come from the remote list; a value like "--something" must never become a CLI flag.
+  if (!isModelId(model)) throw cliError("bad-request", "invalid model id");
   const denied = BLOCKED_DOMAINS.flatMap((d) => [`WebFetch(domain:${d})`, `WebFetch(domain:www.${d})`]);
   return [
     "-p",

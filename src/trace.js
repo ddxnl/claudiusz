@@ -37,6 +37,7 @@ export function createTracer({ load, save, now = () => Date.now(), limit = TRACE
 /** Wraps a solver backend: logs the prompt once, then every turn with its feedback, timing, tool steps and outcome. */
 export function traceBackend(backend, log, now = () => Date.now()) {
   return {
+    web: backend.web,
     open(args) {
       log("prompt", { system: args.system, content: sanitizeContent(buildUserContent(args.form, args.question, args.images ?? [])) });
       const session = backend.open(args);

@@ -23,8 +23,13 @@
   "modelLabel": {
     "message": "Model"
   },
-  "modelSonnet": {
-    "message": "Claude Sonnet 5.5 (domyślny)"
+  "modelWithDefault": {
+    "message": "$L$ (domyślny)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
   },
   "effortLabel": {
     "message": "Wysiłek (effort)"
@@ -116,5 +121,32 @@
   },
   "enabledHint": {
     "message": "Skrót do włączania/wyłączania rozwiązywania:"
+  },
+  "apiKeyLabelFor": {
+    "message": "Klucz API $P$",
+    "placeholders": {
+      "p": {
+        "content": "$1"
+      }
+    }
+  },
+  "allowAccess": {
+    "message": "Zezwól na dostęp do $H$",
+    "placeholders": {
+      "h": {
+        "content": "$1"
+      }
+    }
+  },
+  "dataGoesTo": {
+    "message": "Klucz, treść pytań i obrazki są wysyłane tylko do $H$.",
+    "placeholders": {
+      "h": {
+        "content": "$1"
+      }
+    }
+  },
+  "noWebHint": {
+    "message": "Ten provider nie ma wyszukiwarki. Odpowiedzi pochodzą z wiedzy modelu i nie są weryfikowane."
   }
 }

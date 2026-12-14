@@ -23,8 +23,13 @@
   "modelLabel": {
     "message": "Model"
   },
-  "modelSonnet": {
-    "message": "Claude Sonnet 5.5 (default)"
+  "modelWithDefault": {
+    "message": "$L$ (default)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
   },
   "effortLabel": {
     "message": "Effort"
@@ -116,5 +121,32 @@
   },
   "enabledHint": {
     "message": "Shortcut to start/stop solving:"
+  },
+  "apiKeyLabelFor": {
+    "message": "$P$ API key",
+    "placeholders": {
+      "p": {
+        "content": "$1"
+      }
+    }
+  },
+  "allowAccess": {
+    "message": "Allow access to $H$",
+    "placeholders": {
+      "h": {
+        "content": "$1"
+      }
+    }
+  },
+  "dataGoesTo": {
+    "message": "The key, question text and images are sent only to $H$.",
+    "placeholders": {
+      "h": {
+        "content": "$1"
+      }
+    }
+  },
+  "noWebHint": {
+    "message": "This provider has no web search. Answers come from the model's own knowledge and are not verified."
   }
 }

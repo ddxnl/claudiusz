@@ -23,8 +23,13 @@
   "modelLabel": {
     "message": "Modelo"
   },
-  "modelSonnet": {
-    "message": "Claude Sonnet 5.5 (padrão)"
+  "modelWithDefault": {
+    "message": "$L$ (padrão)",
+    "placeholders": {
+      "l": {
+        "content": "$1"
+      }
+    }
   },
   "effortLabel": {
     "message": "Esforço (effort)"
@@ -116,5 +121,32 @@
   },
   "enabledHint": {
     "message": "Atalho para iniciar/parar a resolução:"
+  },
+  "apiKeyLabelFor": {
+    "message": "Chave de API do $P$",
+    "placeholders": {
+      "p": {
+        "content": "$1"
+      }
+    }
+  },
+  "allowAccess": {
+    "message": "Permitir acesso a $H$",
+    "placeholders": {
+      "h": {
+        "content": "$1"
+      }
+    }
+  },
+  "dataGoesTo": {
+    "message": "A chave, o texto das perguntas e as imagens são enviados somente para $H$.",
+    "placeholders": {
+      "h": {
+        "content": "$1"
+      }
+    }
+  },
+  "noWebHint": {
+    "message": "Este provedor não tem busca na web. As respostas vêm do conhecimento do modelo e não são verificadas."
   }
 }
