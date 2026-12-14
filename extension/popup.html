@@ -20,7 +20,7 @@
     #hostHint { margin-top: 4px; color: var(--muted); font-size: 12px; }
     #hostHint code { font: 11px ui-monospace, monospace; }
     [hidden] { display: none; }
-    #enabledHint { margin: 2px 0 0 24px; color: var(--muted); font-size: 12px; }
+    #enabledHint, #fastHint { margin: 2px 0 0 24px; color: var(--muted); font-size: 12px; }
     #status { margin-top: 8px; min-height: 1.2em; color: var(--muted); font-size: 12px; }
     kbd { font: 11px ui-monospace, monospace; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
   </style>
@@ -39,6 +39,7 @@
   <div id="hostBox" hidden>
     <div id="hostStatus" data-i18n="hostChecking">Checking…</div>
     <div id="hostHint"></div>
+    <button id="updateHost" hidden data-i18n="updateHost">Update helper</button>
     <div id="installBox" hidden>
       <textarea id="installCmd" rows="3" readonly></textarea>
       <button id="copyCmd" data-i18n="copyCommand">Copy command</button>
@@ -59,6 +60,8 @@
   <textarea id="customPrompt" rows="4" maxlength="1000"></textarea>
   <div class="row"><input id="enabled" type="checkbox"><label for="enabled" data-i18n="enabledLabel">Automatic solving</label></div>
   <div id="enabledHint"><span data-i18n="enabledHint">Shortcut to start/stop solving:</span> <kbd>Alt+Shift+G</kbd></div>
+  <div class="row"><input id="fast" type="checkbox"><label for="fast" data-i18n="fastLabel">Fast mode (search only when unsure)</label></div>
+  <div id="fastHint" data-i18n="fastHint">Answers from the model's knowledge, no extra verification round. Faster, slightly less reliable.</div>
   <button id="clear" data-i18n="clearCache">Clear answer cache</button>
   <div id="status"></div>
   <script src="popup.js"></script>

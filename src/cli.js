@@ -9,7 +9,10 @@ const CLI_NOTE = `
 
 Tooling in this session: the search tool is WebSearch and the page tool is WebFetch (not web_search/web_fetch). There is no submit_answer tool: give the final answer only as the structured output, with the same fields. In "sources" list only URLs that WebSearch returned or that you fetched with WebFetch. Do not open pages from these domains: ${BLOCKED_DOMAINS.join(", ")}.`;
 
-/** Arguments for one isolated `claude -p` run: only web tools, no MCP servers, no session files, nothing from user settings. */
+/**
+ * Arguments for one isolated `claude -p` run: only web tools, no MCP servers, no session files, nothing from user settings.
+ * --safe-mode also skips the user's plugins, hooks and skills, which makes every run start faster; login still works.
+ */
 export function buildCliArgs({ model = DEFAULT_MODEL, effort = DEFAULT_EFFORT, schema, system }) {
   const denied = BLOCKED_DOMAINS.flatMap((d) => [`WebFetch(domain:${d})`, `WebFetch(domain:www.${d})`]);
   return [
@@ -18,6 +21,7 @@ export function buildCliArgs({ model = DEFAULT_MODEL, effort = DEFAULT_EFFORT, s
     "--output-format", "stream-json",
     "--verbose",
     "--restricted",
+    "--safe-mode",
     "--tools", CLI_TOOLS.join(","),
     "--allowedTools", CLI_TOOLS.join(","),
     "--disallowedTools", denied.join(","),
@@ -164,8 +168,8 @@ export function answerProblems(q, input) {
  */
 export function cliBackend(transport, { model = DEFAULT_MODEL, effort = DEFAULT_EFFORT } = {}) {
   return {
-    open({ form, question, images, system }) {
-      const schema = buildAnswerTool(question).input_schema;
+    open({ form, question, images, system, fast }) {
+      const schema = buildAnswerTool(question, { fast }).input_schema;
       const base = buildUserContent(form, question, images);
       let previous = null;
       let invalidRetried = false;

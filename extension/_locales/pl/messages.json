@@ -114,7 +114,31 @@
   "hostError": {
     "message": "Błąd pomocnika."
   },
+  "hostOutdated": {
+    "message": "Pomocnik jest nieaktualny. Zaktualizuj go, żeby odpowiedzi były szybsze."
+  },
+  "hostOutdatedManual": {
+    "message": "Pomocnik jest nieaktualny. Uruchom ponownie polecenie instalacji (w klonie gita: git pull && npm run install-host), potem przeładuj rozszerzenie."
+  },
+  "updateHost": {
+    "message": "Zaktualizuj pomocnika"
+  },
+  "hostUpdating": {
+    "message": "Aktualizuję pomocnika…"
+  },
+  "hostUpdated": {
+    "message": "Pomocnik zaktualizowany."
+  },
+  "hostUpdateFailed": {
+    "message": "Aktualizacja nie powiodła się:"
+  },
   "enabledHint": {
     "message": "Skrót do włączania/wyłączania rozwiązywania:"
+  },
+  "fastLabel": {
+    "message": "Tryb szybki (szukaj tylko w razie wątpliwości)"
+  },
+  "fastHint": {
+    "message": "Odpowiada z wiedzy modelu, bez dodatkowej rundy weryfikacji. Szybciej, ale nieco mniej pewnie."
   }
 }

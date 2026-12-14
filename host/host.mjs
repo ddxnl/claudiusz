@@ -1,17 +1,28 @@
 // Chrome Native Messaging host: runs the user's logged-in Claude Code CLI for the extension.
 // Messages are framed as a 4-byte little-endian length followed by JSON, on stdin and stdout.
-// Requests:  { id, type: "status" } | { id, type: "solve", model, effort, system, schema, content }
+// Requests:  { id, type: "status" } | { id, type: "solve", model, effort, system, schema, content } | { id, type: "update" }
 // Responses: { id, ok: true, ... } | { id, ok: false, error: { code, message, resetsAt? } }
 import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { join, dirname } from "node:path";
+import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildCliArgs, cliInput, parseCliEvents, parseJsonLines } from "../src/cli.js";
+import { HOST_VERSION } from "../src/host-version.js";
 
-export const MAX_PARALLEL = 2;
+export const MAX_PARALLEL = 4;
 export const RUN_TIMEOUT_MS = Number(process.env.HOST_TIMEOUT_MS) || 3 * 60_000;
 const MAX_MESSAGE_BYTES = 8 * 1024 * 1024; // requests carry base64 images
+const UPDATE_TIMEOUT_MS = 2 * 60_000;
+
+// Same source as scripts/install.sh: the latest main branch.
+export const UPDATE_URL = "https://codeload.github.com/DanielSzewczuk/claudiusz/tar.gz/main";
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+
+/** Only a copy made by install.sh updates itself; a git clone is updated with git pull. */
+export function canSelfUpdate(root = ROOT) {
+  return !existsSync(join(root, ".git"));
+}
 
 // Never let the CLI bill an API key instead of the subscription.
 const STRIPPED_ENV = ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"];
@@ -81,6 +92,9 @@ const errorResponse = (id, err) => ({
 
 let running = 0;
 const waiting = [];
+let restartWhenIdle = false; // set after an update: exit once no run is left, Chrome starts the new code next time
+const isIdle = () => running === 0 && waiting.length === 0;
+
 async function withSlot(fn) {
   if (running >= MAX_PARALLEL) await new Promise((r) => waiting.push(r));
   running++;
@@ -89,6 +103,7 @@ async function withSlot(fn) {
   } finally {
     running--;
     waiting.shift()?.();
+    if (restartWhenIdle && isIdle()) setTimeout(() => process.exit(0), 100);
   }
 }
 
@@ -98,7 +113,7 @@ async function status(id, bin) {
     const { out } = await execClaude(bin, ["auth", "status"], { timeoutMs: 20_000 });
     const info = JSON.parse(out);
     // The CLI also prints e-mail and organisation; only these two fields leave the host.
-    return { id, ok: true, loggedIn: info.loggedIn === true, subscriptionType: info.subscriptionType ?? null };
+    return { id, ok: true, loggedIn: info.loggedIn === true, subscriptionType: info.subscriptionType ?? null, version: HOST_VERSION, canUpdate: canSelfUpdate() };
   } catch (err) {
     return errorResponse(id, err);
   }
@@ -115,8 +130,35 @@ async function solve(msg, bin) {
   }
 }
 
+/** Reads HOST_VERSION from the files on disk (after an update they are newer than the running code). */
+function versionOnDisk() {
+  const m = readFileSync(join(ROOT, "src/host-version.js"), "utf8").match(/HOST_VERSION = (\d+)/);
+  return m ? Number(m[1]) : null;
+}
+
+/** Downloads the latest helper over this copy and registers it again, like install.sh does. */
+async function update(id) {
+  if (!canSelfUpdate()) {
+    return { id, ok: false, error: { code: "git-install", message: "This helper runs from a git clone: run git pull && npm run install-host" } };
+  }
+  // Values go in as positional arguments, never into the script text.
+  const script = 'set -e; curl -fsSL "$1" | tar -xz -C "$2" --strip-components=1; "$3" "$2/scripts/install-host.mjs"';
+  const result = await new Promise((done) => {
+    const child = spawn("sh", ["-c", script, "sh", UPDATE_URL, ROOT, process.execPath], { stdio: ["ignore", "ignore", "pipe"] });
+    let err = "";
+    const timer = setTimeout(() => child.kill("SIGKILL"), UPDATE_TIMEOUT_MS);
+    child.stderr.on("data", (d) => (err += d));
+    child.on("error", (e) => (clearTimeout(timer), done({ code: -1, err: e.message })));
+    child.on("close", (code) => (clearTimeout(timer), done({ code, err })));
+  });
+  if (result.code !== 0) return { id, ok: false, error: { code: "update-failed", message: (result.err || `exit ${result.code}`).slice(0, 500) } };
+  restartWhenIdle = true;
+  return { id, ok: true, version: versionOnDisk() };
+}
+
 export async function handleMessage(msg, bin = findClaude()) {
   if (msg?.type === "status") return status(msg.id, bin);
+  if (msg?.type === "update") return update(msg.id);
   if (msg?.type === "solve") return solve(msg, bin);
   return errorResponse(msg?.id, Object.assign(new Error("unknown request"), { code: "bad-request" }));
 }
@@ -148,6 +190,9 @@ export function readFrames(stream, onMessage) {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  readFrames(process.stdin, async (msg) => process.stdout.write(frame(await handleMessage(msg))));
+  readFrames(process.stdin, async (msg) => {
+    const res = await handleMessage(msg);
+    process.stdout.write(frame(res), () => restartWhenIdle && isIdle() && process.exit(0));
+  });
   process.stdin.on("end", () => process.exit(0));
 }

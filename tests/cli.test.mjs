@@ -35,6 +35,7 @@ test("arguments confine the CLI to web tools and ignore user setup", () => {
   assert.match(val("--disallowedTools"), /WebFetch\(domain:www\.brainly\.pl\)/);
   assert.match(val("--system-prompt"), /^SYS/);
   assert.ok(!args.includes("--bare"));
+  assert.ok(args.includes("--safe-mode"), "skips user plugins and hooks for a faster start");
   assert.ok(!args.some((a) => /Bash|Edit|Write/.test(a) && !a.startsWith("WebFetch(")));
 });
 

@@ -9,6 +9,7 @@ Rozszerzenie Chrome (MV3), które rozwiązuje pytania w Google Forms przy pomocy
 - Wszystkie pytania są rozwiązywane w tle od razu po otwarciu formularza. Na stronie nie ma żadnego UI.
 - Obrazki z pytań i opcji trafiają do modelu.
 - Model sprawdza odpowiedzi w sieci. Jeśli czegoś nie wie, od razu szuka. Strony typu Brainly, ściągi i social media są zablokowane. Odpowiedź uznaje się za potwierdzoną, gdy wspiera ją 1 źródło autorytatywne albo 2 niezależne domeny (sprawdza to kod, nie tylko prompt).
+- **Tryb szybki** (przełącznik w popupie): model odpowiada z własnej wiedzy, a szuka w sieci tylko wtedy, gdy nie jest pewny. Nie ma dodatkowej rundy weryfikacji. Typowe pytanie trwa ok. 2 s zamiast ok. 10 s, ale takie odpowiedzi są oznaczane jako niezweryfikowane.
 
 ## Etyczne użycie
 
@@ -52,7 +53,8 @@ Uwagi:
 - Id rozszerzenia jest stałe (klucz w `manifest.json`), więc rejestracja pomocnika nie zależy od ścieżki folderu `extension/`.
 - Windows: instalator nie zapisuje jeszcze wpisu w rejestrze. Trzeba go dodać ręcznie: `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.formssolver.host` wskazuje plik manifestu pomocnika.
 - Obowiązują limity Twojego planu (okno 5-godzinne i tygodniowe). Po ich wyczerpaniu pytania nie są wysyłane, a popup pokazuje, kiedy limit się odnowi. Możesz wtedy przełączyć się na klucz API.
-- Pomocnik uruchamia CLI tylko z narzędziami WebSearch i WebFetch, bez powłoki, plików, serwerów MCP i ustawień użytkownika, z maksymalnie 2 równoległymi uruchomieniami i limitem 3 minut na pytanie. Zmienne `ANTHROPIC_API_KEY` i `ANTHROPIC_AUTH_TOKEN` są usuwane ze środowiska CLI, żeby nic nie szło na rachunek API.
+- Pomocnik uruchamia CLI tylko z narzędziami WebSearch i WebFetch, bez powłoki, plików, serwerów MCP i ustawień użytkownika, w trybie `--safe-mode` (bez Twoich wtyczek, hooków i skilli, więc startuje szybciej), z maksymalnie 4 równoległymi uruchomieniami i limitem 3 minut na pytanie. Zmienne `ANTHROPIC_API_KEY` i `ANTHROPIC_AUTH_TOKEN` są usuwane ze środowiska CLI, żeby nic nie szło na rachunek API.
+- Aktualizacje: popup sprawdza wersję pomocnika. Gdy jest nieaktualny, pokazuje przycisk „Zaktualizuj pomocnika” (instalacja przez `install.sh`) albo polecenie do uruchomienia (klon gita: `git pull && npm run install-host`).
 - Używasz własnego, oficjalnego Claude Code na własnym komputerze. Warunki Twojego planu Anthropic nadal obowiązują.
 - Blokada domen (Brainly itd.) w CLI działa przez prompt, odrzucanie takich źródeł przy weryfikacji i regułę odmowy `WebFetch` dla dokładnych hostów. Wyniki wyszukiwania z takich stron nie liczą się jako potwierdzenie.
 

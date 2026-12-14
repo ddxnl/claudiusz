@@ -114,7 +114,31 @@
   "hostError": {
     "message": "Erreur de l'assistant."
   },
+  "hostOutdated": {
+    "message": "L'assistant n'est pas à jour. Mettez-le à jour pour des réponses plus rapides."
+  },
+  "hostOutdatedManual": {
+    "message": "L'assistant n'est pas à jour. Relancez la commande d'installation (dans un clone git : git pull && npm run install-host), puis rechargez l'extension."
+  },
+  "updateHost": {
+    "message": "Mettre à jour l'assistant"
+  },
+  "hostUpdating": {
+    "message": "Mise à jour de l'assistant…"
+  },
+  "hostUpdated": {
+    "message": "Assistant mis à jour."
+  },
+  "hostUpdateFailed": {
+    "message": "Échec de la mise à jour :"
+  },
   "enabledHint": {
     "message": "Raccourci pour démarrer/arrêter la résolution :"
+  },
+  "fastLabel": {
+    "message": "Mode rapide (chercher seulement en cas de doute)"
+  },
+  "fastHint": {
+    "message": "Répond avec les connaissances du modèle, sans tour de vérification supplémentaire. Plus rapide, un peu moins fiable."
   }
 }

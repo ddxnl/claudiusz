@@ -114,7 +114,31 @@
   "hostError": {
     "message": "Erro do auxiliar."
   },
+  "hostOutdated": {
+    "message": "O assistente está desatualizado. Atualize-o para respostas mais rápidas."
+  },
+  "hostOutdatedManual": {
+    "message": "O assistente está desatualizado. Execute de novo o comando de instalação (em um clone git: git pull && npm run install-host) e recarregue a extensão."
+  },
+  "updateHost": {
+    "message": "Atualizar assistente"
+  },
+  "hostUpdating": {
+    "message": "Atualizando o assistente…"
+  },
+  "hostUpdated": {
+    "message": "Assistente atualizado."
+  },
+  "hostUpdateFailed": {
+    "message": "Falha na atualização:"
+  },
   "enabledHint": {
     "message": "Atalho para iniciar/parar a resolução:"
+  },
+  "fastLabel": {
+    "message": "Modo rápido (pesquisar só em caso de dúvida)"
+  },
+  "fastHint": {
+    "message": "Responde com o conhecimento do modelo, sem rodada extra de verificação. Mais rápido, um pouco menos confiável."
   }
 }

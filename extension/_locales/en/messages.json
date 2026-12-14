@@ -114,7 +114,31 @@
   "hostError": {
     "message": "Helper error."
   },
+  "hostOutdated": {
+    "message": "The helper is out of date. Update it for faster answers."
+  },
+  "hostOutdatedManual": {
+    "message": "The helper is out of date. Run the install command again (in a git clone: git pull && npm run install-host), then reload the extension."
+  },
+  "updateHost": {
+    "message": "Update helper"
+  },
+  "hostUpdating": {
+    "message": "Updating the helper…"
+  },
+  "hostUpdated": {
+    "message": "Helper updated."
+  },
+  "hostUpdateFailed": {
+    "message": "Update failed:"
+  },
   "enabledHint": {
     "message": "Shortcut to start/stop solving:"
+  },
+  "fastLabel": {
+    "message": "Fast mode (search only when unsure)"
+  },
+  "fastHint": {
+    "message": "Answers from the model's knowledge, no extra verification round. Faster, slightly less reliable."
   }
 }

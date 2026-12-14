@@ -5,8 +5,9 @@ import { cliBackend } from "./cli.js";
 import { cacheKey } from "./cache-key.js";
 import { createHostClient, createLimitGate } from "./host-client.js";
 import { createTracer, traceBackend, TRACE_KEY } from "./trace.js";
+import { HOST_VERSION, hostVersionState } from "./host-version.js";
 
-const MAX_PARALLEL = 4;
+const MAX_PARALLEL = 6;
 const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/gif", "image/webp"]);
 
 const host = createHostClient((name) => chrome.runtime.connectNative(name), () => chrome.runtime.lastError?.message);
@@ -20,8 +21,27 @@ const inFlight = new Map(); // cacheKey -> Promise
 let running = 0;
 const queue = [];
 
+// Marks the toolbar icon when the installed helper is older than this extension expects.
+function showHostState(r) {
+  const outdated = r?.ok && hostVersionState(r.version) === "outdated";
+  chrome.action.setBadgeText({ text: outdated ? "!" : "" }).catch(() => {});
+  if (outdated) chrome.action.setBadgeBackgroundColor({ color: "#d93025" }).catch(() => {});
+  return outdated;
+}
+
+async function hostStatus() {
+  const r = await host.status();
+  showHostState(r);
+  return r;
+}
+
+let hostChecked = null; // one version check per service worker life, on the first subscription question
+function checkHostOnce() {
+  hostChecked ??= hostStatus().catch(() => null);
+}
+
 async function settings() {
-  const s = await chrome.storage.local.get(["apiKey", "model", "effort", "enabled", "customPrompt", "backend", "debug"]);
+  const s = await chrome.storage.local.get(["apiKey", "model", "effort", "enabled", "customPrompt", "backend", "debug", "fast"]);
   return {
     backend: s.backend === "subscription" ? "subscription" : "api",
     apiKey: s.apiKey ?? "",
@@ -29,6 +49,7 @@ async function settings() {
     effort: s.effort ?? DEFAULT_EFFORT,
     enabled: s.enabled ?? true,
     debug: s.debug ?? false,
+    fast: s.fast ?? false,
     customPrompt: s.customPrompt ?? "",
   };
 }
@@ -51,19 +72,21 @@ function toBase64(buffer) {
   return btoa(binary);
 }
 
-async function loadImages(images) {
-  const out = [];
-  for (const img of images) {
-    try {
-      const res = await fetch(img.url);
-      const mediaType = (res.headers.get("content-type") ?? "").split(";")[0].trim();
-      if (!res.ok || !IMAGE_TYPES.has(mediaType)) continue;
-      out.push({ option: img.option, mediaType, data: toBase64(await res.arrayBuffer()) });
-    } catch (err) {
-      console.warn("[forms-solver] image fetch failed", img.url, err);
-    }
+async function loadImage(img) {
+  try {
+    const res = await fetch(img.url);
+    const mediaType = (res.headers.get("content-type") ?? "").split(";")[0].trim();
+    if (!res.ok || !IMAGE_TYPES.has(mediaType)) return null;
+    return { option: img.option, mediaType, data: toBase64(await res.arrayBuffer()) };
+  } catch (err) {
+    console.warn("[forms-solver] image fetch failed", img.url, err);
+    return null;
   }
-  return out;
+}
+
+/** Fetches all images at once; keeps their order and drops the ones that failed. */
+async function loadImages(images) {
+  return (await Promise.all(images.map(loadImage))).filter(Boolean);
 }
 
 async function solve({ formId, form, question }, sender) {
@@ -74,14 +97,15 @@ async function solve({ formId, form, question }, sender) {
     if (sender?.tab?.id != null) chrome.tabs.sendMessage(sender.tab.id, { type: "trace-log", qid, ev, data }, { frameId: sender.frameId }).catch(() => {});
   };
   const log = cfg.debug ? (ev, data) => (tracer.log(qid, ev, data), relay(ev, data)) : () => {};
-  log("received", { title: question.title, kind: question.kind, backend: cfg.backend, model: cfg.model, effort: cfg.effort });
+  log("received", { title: question.title, kind: question.kind, backend: cfg.backend, model: cfg.model, effort: cfg.effort, fast: cfg.fast });
   if (!cfg.enabled) return (log("rejected", { reason: "disabled" }), { ok: false, error: "disabled" });
   const subscription = cfg.backend === "subscription";
   if (!subscription && !cfg.apiKey) return (log("rejected", { reason: "no-api-key" }), { ok: false, error: "no-api-key" });
+  if (subscription) checkHostOnce();
   const pausedUntil = subscription ? limitGate.activeUntil() : 0;
   if (pausedUntil) return (log("rejected", { reason: "limit", until: new Date(pausedUntil).toISOString() }), { ok: false, error: "limit", resetsAt: pausedUntil });
 
-  const key = cacheKey(formId, question, cfg.model, cfg.customPrompt, cfg.backend);
+  const key = cacheKey(formId, question, cfg.model, cfg.customPrompt, cfg.backend, cfg.fast);
   const cached = (await chrome.storage.session.get(key))[key];
   if (cached) return (log("cache-hit", {}), { ok: true, result: cached });
   if (inFlight.has(key)) return (log("deduplicated", {}), inFlight.get(key));
@@ -97,7 +121,7 @@ async function solve({ formId, form, question }, sender) {
       ? cliBackend(host.transport, { model: cfg.model, effort: cfg.effort })
       : apiBackend(new Anthropic({ apiKey: cfg.apiKey, dangerouslyAllowBrowser: true }), { model: cfg.model, effort: cfg.effort });
     const backend = cfg.debug ? traceBackend(inner, log) : inner;
-    const result = await solveWithBackend(backend, { form, question, images, customPrompt: cfg.customPrompt });
+    const result = await solveWithBackend(backend, { form, question, images, customPrompt: cfg.customPrompt, fast: cfg.fast });
     result.ms = Date.now() - started;
     await chrome.storage.session.set({ [key]: result });
     log("result", { ms: result.ms, answer: result.answer, kind: result.kind, verified: result.verified, sources: result.sources, searches: result.searches });
@@ -122,10 +146,27 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true; // async response
   }
   if (msg?.type === "host-status") {
-    host
-      .status()
-      .then((r) => sendResponse({ ok: true, loggedIn: r.loggedIn, subscriptionType: r.subscriptionType, limitUntil: limitGate.activeUntil() }))
+    hostStatus()
+      .then((r) =>
+        sendResponse({
+          ok: true,
+          loggedIn: r.loggedIn,
+          subscriptionType: r.subscriptionType,
+          version: r.version ?? null,
+          expectedVersion: HOST_VERSION,
+          outdated: hostVersionState(r.version) === "outdated",
+          canUpdate: r.canUpdate === true,
+          limitUntil: limitGate.activeUntil(),
+        })
+      )
       .catch((err) => sendResponse({ ok: false, error: err?.code ?? "cli-error", message: String(err?.message ?? err), limitUntil: limitGate.activeUntil() }));
+    return true;
+  }
+  if (msg?.type === "host-update") {
+    host
+      .call({ type: "update" })
+      .then((r) => sendResponse({ ok: true, version: r.version ?? null }))
+      .catch((err) => sendResponse({ ok: false, error: err?.code ?? "update-failed", message: String(err?.message ?? err) }));
     return true;
   }
   if (msg?.type === "trace") {
