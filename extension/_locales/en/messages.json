@@ -148,5 +148,16 @@
   },
   "noWebHint": {
     "message": "This provider has no web search. Answers come from the model's own knowledge and are not verified."
+  },
+  "modelsBuiltIn": {
+    "message": "Showing the built-in model list. Add a key (and allow access) to load the models available to you."
+  },
+  "modelsLoadFailed": {
+    "message": "Could not load the model list ($E$). Showing the built-in list.",
+    "placeholders": {
+      "e": {
+        "content": "$1"
+      }
+    }
   }
 }

@@ -148,5 +148,16 @@
   },
   "noWebHint": {
     "message": "Ce fournisseur n'a pas de recherche web. Les réponses viennent des connaissances du modèle et ne sont pas vérifiées."
+  },
+  "modelsBuiltIn": {
+    "message": "La liste de modèles intégrée est affichée. Ajoutez une clé (et autorisez l'accès) pour charger les modèles disponibles pour vous."
+  },
+  "modelsLoadFailed": {
+    "message": "Impossible de charger la liste des modèles ($E$). La liste intégrée est affichée.",
+    "placeholders": {
+      "e": {
+        "content": "$1"
+      }
+    }
   }
 }

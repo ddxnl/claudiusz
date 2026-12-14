@@ -12,10 +12,10 @@ Built for Chromium browsers. The helper installer knows Chrome, Chromium, Helium
 - **Quiet by design**: no UI is injected into the form. A text field is filled when you click it. A choice is selected when you hover the correct option. Wrong options are ignored and nothing is ever deselected.
 - **Images included**: pictures in questions and options are sent to the model.
 - **Answers are checked on the web**: when the model is unsure, it searches. Homework and answer sites (Brainly, Quizlet, Chegg and similar) and social media are blocked. An answer counts as verified only when one authoritative source or two independent domains back it. This is enforced in code, not only in the prompt.
-- **Several answer sources**: your own Anthropic API key, your Claude subscription through the local Claude Code CLI (no API key needed), or Google AI Studio (Gemini), or any OpenAI-compatible server you add to the list, such as OpenRouter, Ollama or LM Studio. Web verification works with the two Anthropic sources only. The others answer from the model's own knowledge and every factual answer stays marked "unverified".
+- **Several answer sources**: your own Anthropic API key, your Claude subscription through the local Claude Code CLI (no API key needed), or Google AI Studio (a Gemini API key). Web verification works with the two Anthropic sources only. Google AI Studio answers from the model's own knowledge, and every factual answer stays marked "unverified".
 - **Custom style**: add your own instructions for the answer style.
-- **Local only**: your key and logs stay in `chrome.storage.local`. There is no server of ours between you and the model. The one other request is a plain download of the public [model list](#model-list).
-- **Fresh model list**: the answer sources and models in the popup are refreshed from a public JSON file every time the browser starts.
+- **Local only**: your key and logs stay in `chrome.storage.local`. There is no server of ours in between: the extension talks only to the provider you picked.
+- **Models from the API**: the popup asks the provider which models your key can use (Anthropic, Google AI Studio). Until you add a key, and for the Claude Code subscription, it shows a short built-in list.
 
 ## Ethical use
 
@@ -86,41 +86,25 @@ Notes:
 | Action | How |
 | --- | --- |
 | Turn solving on/off | Popup checkbox "Automatic solving", or `Alt+Shift+G` |
-| Pick model and effort | Popup (Sonnet 5.5 default, Opus 5.5; low / medium / high) |
+| Pick model and effort | Popup (models come from your provider; effort applies to Claude: low / medium / high) |
 | Change answer style | Popup, "Custom instructions" |
 | Clear cached answers | Popup, "Clear answer cache" |
 
-## Model list
+## Models
 
-The answer sources and models in the popup come from [`public/models.json`](public/models.json). The extension downloads it from GitHub Pages (`https://ddxnl.github.io/claudiusz/models.json`, set in `src/remote-config.js`) each time the browser starts, and after install or reload. A copy is bundled in the extension, and the last good download is kept, so the popup works offline or when the download fails.
+The popup asks the provider's own API which models your key can use: `GET /v1/models` at Anthropic, and the Gemini model list at Google AI Studio (only text models that can answer a question; speech, image, live and embedding models are left out). The request carries only your key in a header. The list is stored and asked again after an hour, when you open the popup, and whenever you change the key.
 
-Built-in providers are `api` (Anthropic), `subscription` (Claude Code), and `aistudio` (Google AI Studio, using a key created there). The file picks their models. Their addresses are fixed in the extension (`VENDORS` in `src/remote-config.js`), so the file cannot redirect them. Any other provider is a custom one and needs everything spelled out:
-
-```json
-{
-  "id": "school",
-  "protocol": "openai",
-  "label": "School gateway",
-  "baseUrl": "https://llm.school.example/v1",
-  "models": [{ "id": "llama3.1:8b", "label": "Llama 3.1 8B", "default": true }]
-}
-```
-
-- `protocol: "openai"` means the Chat Completions API (`POST {baseUrl}/chat/completions` with function calling; images need vision support). Plain `http` is accepted only for `localhost` and `127.0.0.1`, so a local Ollama or LM Studio works.
-- The first time you pick a provider other than Anthropic, the popup shows where your key, the question text and images will go, with a button that asks Chrome for access to that one address. Nothing is sent before you allow it.
-- Your API key is saved together with the address it was entered for. If the list later moves the provider to another address, the key is not used until you enter it again.
-- A model can be marked `"reasoning": true`. Only then the effort setting is sent to it (and shown in the popup).
-- Model ids may contain letters, digits and `. _ : / @ -`, and cannot start with a dash. Labels are short plain text. Anything that does not fit these rules is skipped, so the file cannot add code or change built-in addresses.
-- If the model you picked disappears from the list, the list's default is used instead.
-- The request is a plain GET without cookies, referrer or any information about you or your forms. GitHub sees the usual connection data (IP address).
-- To publish a change, edit `public/models.json` and let GitHub Pages publish the `public/` folder. `npm test` checks that the file is valid.
+- Until you add a key, when the provider cannot be reached, and always for the Claude Code subscription (it has no model API), the popup shows a short built-in list (`src/models.js`) and says so. For Claude Code the list is the aliases `sonnet` and `opus`, which the CLI resolves to the newest model of that family, so it does not go stale.
+- If the model you picked is no longer in the provider's list, the provider's default is used instead.
+- Google AI Studio is called only after you allow its address in the browser's permission prompt. The popup shows where your key, the question text and images go, with a button that asks Chrome for that one address. Nothing is sent before you allow it.
+- Google AI Studio has no web search, so its answers come from the model's own knowledge and factual answers stay marked "unverified".
 
 ## Security and privacy
 
 - The helper runs the CLI with only the WebSearch and WebFetch tools: no shell, no files, no MCP servers, no user settings. At most 2 runs in parallel, 3 minutes per question.
 - `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN` are removed from the CLI environment so nothing is billed to an API account by accident.
 - Domain blocking in the CLI works through the prompt, rejection of such sources during verification, and a `WebFetch` deny rule for exact hosts. Search hits from those sites never count as confirmation.
-- Question text and images are sent to the provider you picked (Anthropic through the API or the CLI, Google AI Studio, or your custom server) to get an answer. Do not use the extension on forms you are not allowed to share with a third party.
+- Question text and images are sent to the provider you picked (Anthropic through the API or the CLI, or Google AI Studio) to get an answer. Do not use the extension on forms you are not allowed to share with a third party.
 - `npm run osv` checks every dependency against [osv.dev](https://osv.dev).
 
 ## Developer mode
@@ -148,7 +132,6 @@ Layout:
 | `src/` | Source: content script, service worker, solver, parser, source trust rules |
 | `extension/` | The unpacked extension (popup, options page, `_locales/`, built bundles) |
 | `host/` | Native Messaging helper that runs the Claude Code CLI |
-| `public/` | Published with GitHub Pages: the provider and model list (`models.json`) |
 | `scripts/` | Build, helper installer, dependency audit |
 | `tests/` | Unit tests and the browser e2e test |
 | `openspec/` | Design specs and change history |

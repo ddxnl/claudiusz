@@ -1,11 +1,11 @@
-// Backend for OpenAI-compatible Chat Completions APIs: Google AI Studio (Gemini), and any custom server that
-// speaks the same protocol (OpenRouter, Ollama, LM Studio, a school gateway...). Needs only function calling and,
+// Backend for OpenAI-compatible Chat Completions APIs (Google AI Studio uses one). Needs only function calling and,
 // for questions with pictures, image input.
 //
 // These APIs have no server-side web search, so the backend declares web: false. The question is answered from the
 // model's own knowledge and the answer stays "unverified" (see solveWithBackend).
 import { buildAnswerTool, buildUserContent } from "./solver.js";
 import { answerProblems } from "./cli.js";
+import { httpError } from "./http-error.js";
 
 const MAX_TURNS = 4;
 
@@ -16,15 +16,6 @@ export function toChatContent(blocks) {
       ? { type: "image_url", image_url: { url: `data:${b.source.media_type};base64,${b.source.data}` } }
       : { type: "text", text: b.text },
   );
-}
-
-function httpError(status, bodyText) {
-  let detail = "";
-  try {
-    const e = JSON.parse(bodyText);
-    detail = (Array.isArray(e) ? e[0] : e)?.error?.message ?? "";
-  } catch {}
-  return Object.assign(new Error(`HTTP ${status}${detail ? `: ${String(detail).slice(0, 200)}` : ""}`), { status });
 }
 
 function parseArguments(args) {
@@ -40,10 +31,8 @@ function parseArguments(args) {
 /**
  * @param opts.baseUrl  address without a trailing slash, e.g. https://api.openai.com/v1
  * @param opts.apiKey   sent as a Bearer token; empty = no Authorization header (local servers)
- * @param opts.strict   ask for strict schema validation (OpenAI itself supports it; other servers may reject the field)
- * @param opts.reasoning send reasoning_effort (only for models that accept it)
  */
-export function openaiBackend({ baseUrl, apiKey = "", model, effort, reasoning = false, strict = false, fetchImpl = (...a) => fetch(...a), timeoutMs = 120_000 }) {
+export function openaiBackend({ baseUrl, apiKey = "", model, fetchImpl = (...a) => fetch(...a), timeoutMs = 120_000 }) {
   async function post(body) {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), timeoutMs);
@@ -71,7 +60,7 @@ export function openaiBackend({ baseUrl, apiKey = "", model, effort, reasoning =
       const tools = [
         {
           type: "function",
-          function: { name: answerTool.name, description: answerTool.description, parameters: answerTool.input_schema, ...(strict ? { strict: true } : {}) },
+          function: { name: answerTool.name, description: answerTool.description, parameters: answerTool.input_schema },
         },
       ];
       const messages = [
@@ -88,7 +77,7 @@ export function openaiBackend({ baseUrl, apiKey = "", model, effort, reasoning =
             messages.push({ role: "tool", tool_call_id: lastCall.id, content: `${feedback}\nThen call submit_answer again.` });
           }
           for (let turn = 0; turn < MAX_TURNS; turn++) {
-            const data = await post({ model, messages, tools, tool_choice: "auto", ...(reasoning ? { reasoning_effort: effort } : {}) });
+            const data = await post({ model, messages, tools, tool_choice: "auto" });
             const choice = data.choices?.[0];
             const message = choice?.message;
             if (!message) throw new Error("empty response");

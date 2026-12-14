@@ -148,5 +148,16 @@
   },
   "noWebHint": {
     "message": "Este provedor não tem busca na web. As respostas vêm do conhecimento do modelo e não são verificadas."
+  },
+  "modelsBuiltIn": {
+    "message": "Mostrando a lista de modelos integrada. Adicione uma chave (e permita o acesso) para carregar os modelos disponíveis para você."
+  },
+  "modelsLoadFailed": {
+    "message": "Não foi possível carregar a lista de modelos ($E$). Mostrando a lista integrada.",
+    "placeholders": {
+      "e": {
+        "content": "$1"
+      }
+    }
   }
 }

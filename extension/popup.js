@@ -10,39 +10,45 @@ chrome.storage.local.get(["effort", "enabled", "customPrompt"]).then((s) => {
   $("enabled").checked = s.enabled ?? true;
 });
 
-// Answer sources and models come from the service worker: the list refreshed at browser start, or the bundled one.
-const PROVIDER_LABEL = { api: "optApi", subscription: "optSubscription" }; // translated; other providers use the name from the list
+// Providers and models come from the service worker. Models are what the provider's API says the key can use,
+// or a built-in list until then.
+const PROVIDER_LABEL = { api: "optApi", subscription: "optSubscription" }; // translated; other providers have a fixed name
 const KEY_PLACEHOLDER = { api: "sk-ant-...", aistudio: "AIza..." };
 let current = null; // the selected provider
 
 const providerName = (p) => (PROVIDER_LABEL[p.id] ? t(PROVIDER_LABEL[p.id]) : p.label ?? p.id);
 const accessPattern = (baseUrl) => `${new URL(baseUrl).protocol}//${new URL(baseUrl).hostname}/*`; // any port, as chrome.permissions wants
 
-async function loadModels() {
-  const r = await chrome.runtime.sendMessage({ type: "get-models" });
-  $("backend").replaceChildren(...r.providers.map((p) => new Option(providerName(p), p.id)));
-  $("backend").value = r.backend;
-  current = r.providers.find((p) => p.id === r.backend);
-  $("model").replaceChildren(...current.models.map((m) => new Option(m.default ? t("modelWithDefault", m.label) : m.label, m.id)));
-  $("model").value = r.model;
-  $("apiKey").value = r.key;
-  showBackend();
+// Shows what is stored at once, then asks the provider's API for the current models and shows those.
+async function loadModels({ force = false } = {}) {
+  render(await chrome.runtime.sendMessage({ type: "get-models" }), true);
+  if (current.needsKey) render(await chrome.runtime.sendMessage({ type: "refresh-models", force }), false);
 }
 loadModels();
+
+function render(r, first) {
+  current = r.providers.find((p) => p.id === r.backend);
+  $("backend").replaceChildren(...r.providers.map((p) => new Option(providerName(p), p.id)));
+  $("backend").value = r.backend;
+  $("model").replaceChildren(...r.models.map((m) => new Option(m.id === r.defaultModel ? t("modelWithDefault", m.label) : m.label, m.id)));
+  $("model").value = r.model;
+  const hint = $("modelsHint");
+  hint.hidden = !current.needsKey || r.live;
+  // "no-permission" is explained by the access button, so it only gets the general text.
+  hint.textContent = r.error && r.error !== "no-permission" ? t("modelsLoadFailed", r.error) : t("modelsBuiltIn");
+  if (first) {
+    $("apiKey").value = r.key; // not on the second pass, so a key being typed is not overwritten
+    showBackend();
+  }
+}
 
 function showBackend() {
   const subscription = current.protocol === "claude-code";
   $("apiBox").hidden = subscription;
   $("hostBox").hidden = !subscription;
-  showEffort();
+  $("effortBox").hidden = current.protocol === "openai"; // effort is a Claude setting
   if (subscription) checkHost();
   else showProvider(current);
-}
-
-// Only Claude and models marked "reasoning" in the list use the effort setting.
-function showEffort() {
-  const model = current.models.find((m) => m.id === $("model").value);
-  $("effortBox").hidden = current.protocol === "openai" && model?.reasoning !== true;
 }
 
 // Key label, where the data goes, and the permission button for providers other than Anthropic.
@@ -103,15 +109,16 @@ $("apiKey").addEventListener("change", async (e) => {
   // The service worker saves the key together with the address of the provider it was entered for.
   await chrome.runtime.sendMessage({ type: "set-key", provider: current.id, key: e.target.value });
   status(t("savedKey"));
+  await loadModels({ force: true }); // a new key may give access to other models
 });
 $("allowAccess").addEventListener("click", async () => {
   await chrome.permissions.request({ origins: [accessPattern(current.baseUrl)] }); // must run straight from the click
   await showProvider(current);
+  await loadModels({ force: true }); // with access the model list can be loaded
 });
 $("model").addEventListener("change", async (e) => {
   const { models = {} } = await chrome.storage.local.get("models"); // one choice per provider
   await chrome.storage.local.set({ models: { ...models, [current.id]: e.target.value } });
-  showEffort();
   status(t("saved"));
 });
 $("effort").addEventListener("change", async (e) => {

@@ -56,30 +56,13 @@ Uwagi:
 - Używasz własnego, oficjalnego Claude Code na własnym komputerze. Warunki Twojego planu Anthropic nadal obowiązują.
 - Blokada domen (Brainly itd.) w CLI działa przez prompt, odrzucanie takich źródeł przy weryfikacji i regułę odmowy `WebFetch` dla dokładnych hostów. Wyniki wyszukiwania z takich stron nie liczą się jako potwierdzenie.
 
-## Lista modeli
-Źródła odpowiedzi i modele w popupie pochodzą z [`public/models.json`](public/models.json). Rozszerzenie pobiera ten plik z GitHub Pages (`https://ddxnl.github.io/claudiusz/models.json`, adres jest w `src/remote-config.js`) przy każdym starcie przeglądarki oraz po instalacji i przeładowaniu. Kopia jest wbudowana w rozszerzenie, a ostatnie poprawne pobranie jest zapamiętane, więc popup działa też offline i gdy pobranie się nie uda.
+## Modele
+Popup pyta API providera, z jakich modeli może korzystać Twój klucz: `GET /v1/models` u Anthropic i listę modeli Gemini w Google AI Studio (tylko modele tekstowe, które mogą odpowiedzieć na pytanie; modele mowy, obrazów, live i embeddingów są pomijane). W zapytaniu jest tylko klucz w nagłówku. Lista jest zapamiętywana i pobierana ponownie po godzinie, przy otwarciu popupu oraz przy każdej zmianie klucza.
 
-Wbudowani providerzy to `api` (Anthropic), `subscription` (Claude Code) i `aistudio` (Google AI Studio, z kluczem utworzonym właśnie tam). Plik wybiera ich modele, a ich adresy są na stałe w rozszerzeniu (`VENDORS` w `src/remote-config.js`), więc plik nie może ich przekierować. Każdy inny provider jest własny i wymaga pełnego opisu:
-
-```json
-{
-  "id": "school",
-  "protocol": "openai",
-  "label": "Brama szkolna",
-  "baseUrl": "https://llm.school.example/v1",
-  "models": [{ "id": "llama3.1:8b", "label": "Llama 3.1 8B", "default": true }]
-}
-```
-
-- `protocol: "openai"` oznacza API Chat Completions (`POST {baseUrl}/chat/completions` z wywoływaniem funkcji; obrazki wymagają modelu z obsługą wizji). Zwykłe `http` jest dozwolone tylko dla `localhost` i `127.0.0.1`, więc lokalna Ollama albo LM Studio działają.
-- Gdy pierwszy raz wybierzesz providera innego niż Anthropic, popup pokaże, dokąd trafią klucz, treść pytań i obrazki, i da przycisk proszący Chrome o dostęp do tego jednego adresu. Do czasu Twojej zgody nic nie jest wysyłane.
-- Klucz API jest zapisywany razem z adresem, dla którego go wpisano. Jeśli lista przeniesie providera pod inny adres, klucz nie będzie używany, dopóki nie wpiszesz go ponownie.
-- Model może mieć `"reasoning": true`. Dopiero wtedy ustawienie „effort” jest do niego wysyłane (i pokazywane w popupie).
-- Id modelu może zawierać litery, cyfry i znaki `. _ : / @ -` i nie może zaczynać się od myślnika, a etykiety to krótki zwykły tekst. Wszystko, co nie spełnia reguł, jest pomijane, więc plik nie może dodać kodu ani zmienić adresów wbudowanych providerów.
-- Jeśli wybrany przez Ciebie model zniknie z listy, używany jest domyślny z listy.
-- Providerzy inni niż Anthropic nie mają wyszukiwarki: odpowiadają z wiedzy modelu, a odpowiedzi faktograficzne zostają oznaczone jako niezweryfikowane. Treść pytań i obrazki trafiają do wybranego providera, więc nie używaj tego na formularzach, których nie wolno Ci udostępniać osobom trzecim.
-- To zwykłe zapytanie GET bez ciasteczek, referera i jakichkolwiek informacji o Tobie lub formularzach. GitHub widzi zwykłe dane połączenia (adres IP).
-- Żeby opublikować zmianę, edytuj `public/models.json` i niech GitHub Pages publikuje folder `public/`. `npm test` sprawdza, czy plik jest poprawny.
+- Zanim dodasz klucz, gdy provider jest nieosiągalny oraz zawsze dla subskrypcji Claude Code (nie ma API modeli), popup pokazuje krótką wbudowaną listę (`src/models.js`) i mówi o tym. Dla Claude Code to aliasy `sonnet` i `opus`, które CLI zamienia na najnowszy model danej rodziny, więc lista się nie starzeje.
+- Jeśli wybrany przez Ciebie model zniknie z listy providera, używany jest domyślny providera.
+- Google AI Studio jest wywoływane dopiero po Twojej zgodzie na jego adres w oknie przeglądarki. Popup pokazuje, dokąd trafią klucz, treść pytań i obrazki, i daje przycisk proszący Chrome o dostęp do tego jednego adresu. Do czasu zgody nic nie jest wysyłane.
+- Google AI Studio nie ma wyszukiwarki, więc odpowiada z wiedzy modelu, a odpowiedzi faktograficzne zostają oznaczone jako niezweryfikowane. Dlatego nie używaj go na formularzach, których nie wolno Ci udostępniać osobom trzecim.
 
 Skrót `Alt+Shift+G` włącza i wyłącza rozszerzenie. Logi (odpowiedź, źródła, `verified`) są w konsoli service workera: `chrome://extensions` → Forms Solver → „service worker”.
 

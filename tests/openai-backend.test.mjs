@@ -24,7 +24,7 @@ function fakeFetch(...responses) {
   fn.calls = calls;
   return fn;
 }
-const backend = (fetchImpl, over = {}) => openaiBackend({ baseUrl: "https://api.example.test/v1", apiKey: "k-1", model: "m-1", effort: "high", fetchImpl, ...over });
+const backend = (fetchImpl, over = {}) => openaiBackend({ baseUrl: "https://api.example.test/v1", apiKey: "k-1", model: "m-1", fetchImpl, ...over });
 const open = (b, question = textQ, images = []) => b.open({ form, question, images, system: "SYSTEM" });
 
 test("sends a Chat Completions request with the key, the system prompt and the answer tool", async () => {
@@ -51,12 +51,10 @@ test("the backend declares that it has no web search", () => {
   assert.equal(backend(fakeFetch()).web, false);
 });
 
-test("no key means no Authorization header; strict and reasoning_effort only when asked for", async () => {
+test("no key means no Authorization header", async () => {
   const f = fakeFetch(answerReply({ answer: "x" }));
-  await open(backend(f, { apiKey: "", strict: true, reasoning: true })).next(null);
+  await open(backend(f, { apiKey: "" })).next(null);
   assert.equal("authorization" in f.calls[0].init.headers, false);
-  assert.equal(f.calls[0].body.tools[0].function.strict, true);
-  assert.equal(f.calls[0].body.reasoning_effort, "high");
 });
 
 test("question images become image_url data URLs", async () => {

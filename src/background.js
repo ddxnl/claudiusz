@@ -5,10 +5,10 @@ import { cliBackend } from "./cli.js";
 import { cacheKey } from "./cache-key.js";
 import { createHostClient, createLimitGate } from "./host-client.js";
 import { createTracer, traceBackend, TRACE_KEY } from "./trace.js";
-import { createConfigStore, pickModel, pickProvider, originPattern } from "./remote-config.js";
+import { PROVIDERS, pickProvider, originPattern } from "./providers.js";
+import { createModelStore, pickModel, DEFAULT_MODELS } from "./models.js";
 import { openaiBackend } from "./openai-backend.js";
 import { keyFor, keyPatch } from "./provider-keys.js";
-import bundledModels from "../public/models.json";
 
 const MAX_PARALLEL = 4;
 const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/gif", "image/webp"]);
@@ -20,11 +20,10 @@ const tracer = createTracer({
   save: (events) => chrome.storage.local.set({ [TRACE_KEY]: events }),
 });
 
-// Provider and model list: refreshed from the server on every browser start, with the last good copy and a bundled one as fallback.
-const modelList = createConfigStore({
+// Models each provider offers: asked from the provider's own API with the user's key (see models.js), with a built-in list until then.
+const modelStore = createModelStore({
   storage: { get: async (key) => (await chrome.storage.local.get(key))[key], set: (key, value) => chrome.storage.local.set({ [key]: value }) },
   fetchImpl: (...args) => fetch(...args),
-  defaults: bundledModels,
 });
 
 const inFlight = new Map(); // cacheKey -> Promise
@@ -35,18 +34,13 @@ const SETTING_KEYS = ["apiKey", "providerKeys", "model", "models", "effort", "en
 
 async function settings() {
   const s = await chrome.storage.local.get(SETTING_KEYS);
-  const { config } = await modelList.get();
-  // The stored choice only counts while the list still offers it; otherwise the list's default is used.
-  const backend = pickProvider(config, s.backend);
-  const provider = config.providers.find((p) => p.id === backend);
-  const model = pickModel(config, backend, s.models?.[backend] ?? s.model) ?? DEFAULT_MODEL;
-  const { key, changed } = keyFor(s, provider);
+  const provider = pickProvider(s.backend);
+  // The saved choice only counts while the provider's list still offers it; otherwise its default is used.
+  const model = pickModel(await modelStore.get(provider), provider.id, s.models?.[provider.id] ?? s.model) ?? DEFAULT_MODEL;
   return {
-    backend,
+    backend: provider.id,
     provider,
-    modelInfo: provider.models.find((m) => m.id === model) ?? null,
-    apiKey: key,
-    keyChanged: changed,
+    apiKey: keyFor(s, provider),
     model,
     effort: s.effort ?? DEFAULT_EFFORT,
     enabled: s.enabled ?? true,
@@ -100,9 +94,7 @@ async function solve({ formId, form, question }, sender) {
   if (!cfg.enabled) return (log("rejected", { reason: "disabled" }), { ok: false, error: "disabled" });
   const subscription = cfg.provider.protocol === "claude-code";
   const isOpenAi = cfg.provider.protocol === "openai";
-  if (cfg.keyChanged) return (log("rejected", { reason: "key-origin-changed" }), { ok: false, error: "key-origin-changed" });
-  // A custom server may run without a key (a local model); every other provider needs one.
-  if (!subscription && !cfg.apiKey && !cfg.provider.custom) return (log("rejected", { reason: "no-api-key" }), { ok: false, error: "no-api-key" });
+  if (!subscription && !cfg.apiKey) return (log("rejected", { reason: "no-api-key" }), { ok: false, error: "no-api-key" });
   // Providers other than Anthropic are only called after the user allowed their address in the browser's prompt.
   if (isOpenAi && !(await chrome.permissions.contains({ origins: [originPattern(cfg.provider.baseUrl)] }))) {
     return (log("rejected", { reason: "no-permission", origin: originPattern(cfg.provider.baseUrl) }), { ok: false, error: "no-permission" });
@@ -129,8 +121,6 @@ async function solve({ formId, form, question }, sender) {
             baseUrl: cfg.provider.baseUrl,
             apiKey: cfg.apiKey,
             model: cfg.model,
-            effort: cfg.effort,
-            reasoning: cfg.modelInfo?.reasoning === true,
           })
         : apiBackend(new Anthropic({ apiKey: cfg.apiKey, dangerouslyAllowBrowser: true }), { model: cfg.model, effort: cfg.effort });
     const backend = cfg.debug ? traceBackend(inner, log) : inner;
@@ -153,6 +143,21 @@ async function solve({ formId, form, question }, sender) {
   return job;
 }
 
+// What the popup needs: providers, the selected one with its key, and the models to show for it.
+async function modelsReply(error = null) {
+  const cfg = await settings();
+  const list = await modelStore.get(cfg.provider);
+  const models = list.models.some((m) => m.id === cfg.model) ? list.models : [...list.models, { id: cfg.model, label: cfg.model }];
+  return { providers: PROVIDERS, backend: cfg.backend, key: cfg.apiKey, model: cfg.model, models, defaultModel: DEFAULT_MODELS[cfg.backend] ?? null, live: list.live, error };
+}
+
+async function refreshModels(force) {
+  const { provider, apiKey } = await settings();
+  if (provider.protocol === "openai" && !(await chrome.permissions.contains({ origins: [originPattern(provider.baseUrl)] }))) return modelsReply("no-permission");
+  const r = await modelStore.refresh(provider, apiKey, { force });
+  return modelsReply(r.ok ? null : r.error);
+}
+
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg?.type === "solve") {
     solve(msg, sender).then(sendResponse);
@@ -170,18 +175,21 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return false;
   }
   if (msg?.type === "get-models") {
-    // Never waits for the network: the popup gets the stored list (or the bundled one) at once.
-    Promise.all([modelList.get(), settings()]).then(([{ config, source, fetchedAt }, cfg]) =>
-      sendResponse({ providers: config.providers, backend: cfg.backend, model: cfg.model, key: cfg.apiKey, keyChanged: cfg.keyChanged, source, fetchedAt }),
-    );
+    // Never waits for the network: the stored list, or the built-in one.
+    modelsReply().then(sendResponse);
+    return true;
+  }
+  if (msg?.type === "refresh-models") {
+    // Asks the provider's API which models the key can use (not more often than once an hour unless forced).
+    refreshModels(msg.force === true).then(sendResponse);
     return true;
   }
   if (msg?.type === "set-key") {
-    // The key is saved together with the address of the provider it was entered for (see provider-keys.js).
-    Promise.all([modelList.get(), chrome.storage.local.get(["apiKey", "providerKeys"])]).then(async ([{ config }, stored]) => {
-      const provider = config.providers.find((p) => p.id === msg.provider);
-      if (!provider || provider.protocol === "claude-code") return sendResponse({ ok: false });
+    chrome.storage.local.get(["apiKey", "providerKeys"]).then(async (stored) => {
+      const provider = PROVIDERS.find((p) => p.id === msg.provider);
+      if (!provider?.needsKey) return sendResponse({ ok: false });
       await chrome.storage.local.set(keyPatch(stored, provider, msg.key));
+      await modelStore.clear(provider); // the stored list belongs to the account of the old key
       sendResponse({ ok: true });
     });
     return true;
@@ -191,11 +199,6 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
 });
-
-// New list on every browser start (and after install, update or reload of the extension). Failures keep the old list.
-const refreshModels = () => modelList.refresh().then((r) => r.ok || console.warn("[forms-solver] model list not refreshed:", r.error));
-chrome.runtime.onStartup.addListener(refreshModels);
-chrome.runtime.onInstalled.addListener(refreshModels);
 
 chrome.commands.onCommand.addListener(async (command) => {
   if (command !== "toggle") return;

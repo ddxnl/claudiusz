@@ -2,7 +2,7 @@
 // No Node or Chrome APIs here, so the same file is used by the host, the service worker and the tests.
 import { BLOCKED_DOMAINS, urlKey } from "./trust.js";
 import { buildAnswerTool, buildUserContent, DEFAULT_MODEL, DEFAULT_EFFORT } from "./solver.js";
-import { isModelId } from "./remote-config.js";
+import { isModelId } from "./providers.js";
 
 export const CLI_TOOLS = ["WebSearch", "WebFetch"];
 

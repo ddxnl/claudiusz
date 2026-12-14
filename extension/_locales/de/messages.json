@@ -148,5 +148,16 @@
   },
   "noWebHint": {
     "message": "Dieser Anbieter hat keine Websuche. Die Antworten stammen aus dem Wissen des Modells und werden nicht überprüft."
+  },
+  "modelsBuiltIn": {
+    "message": "Es wird die eingebaute Modellliste angezeigt. Füge einen Schlüssel hinzu (und erlaube den Zugriff), um die für dich verfügbaren Modelle zu laden."
+  },
+  "modelsLoadFailed": {
+    "message": "Die Modellliste konnte nicht geladen werden ($E$). Es wird die eingebaute Liste angezeigt.",
+    "placeholders": {
+      "e": {
+        "content": "$1"
+      }
+    }
   }
 }

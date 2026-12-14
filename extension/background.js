@@ -17685,121 +17685,23 @@ async function solveWithBackend(backend, { form, question, images = [], customPr
   }
 }
 
-// src/remote-config.js
-var CONFIG_URL = "https://ddxnl.github.io/claudiusz/models.json";
-var CONFIG_SCHEMA = 1;
-var VENDORS = {
-  api: { protocol: "anthropic" },
-  subscription: { protocol: "claude-code" },
+// src/providers.js
+var PROVIDERS = [
+  { id: "api", protocol: "anthropic", label: null, baseUrl: null, needsKey: true },
+  { id: "subscription", protocol: "claude-code", label: null, baseUrl: null, needsKey: false },
   // Google AI Studio: the Gemini API through its OpenAI-compatible endpoint, with a key created in AI Studio.
-  aistudio: { protocol: "openai", label: "Google AI Studio", baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai" }
-};
-var KNOWN_PROVIDERS = Object.keys(VENDORS);
-var MAX_BYTES = 32 * 1024;
-var MAX_MODELS = 12;
-var MAX_PROVIDERS = 12;
+  { id: "aistudio", protocol: "openai", label: "Google AI Studio", baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai", needsKey: true }
+];
+function pickProvider(stored) {
+  return PROVIDERS.find((p) => p.id === stored) ?? PROVIDERS[0];
+}
 var MODEL_ID = /^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,95}$/;
-var CUSTOM_ID = /^[a-z][a-z0-9-]{1,31}$/;
-var CONTROL = /[\u0000-\u001f\u007f]/;
-var LOCAL_HOSTS = ["localhost", "127.0.0.1"];
 function isModelId(value) {
   return typeof value === "string" && MODEL_ID.test(value);
-}
-function cleanLabel(value, max = 60) {
-  if (typeof value !== "string") return null;
-  const label = value.trim();
-  return label && label.length <= max && !CONTROL.test(label) ? label : null;
-}
-function cleanBaseUrl(value) {
-  if (typeof value !== "string" || value.length > 200) return null;
-  let u;
-  try {
-    u = new URL(value);
-  } catch {
-    return null;
-  }
-  const secure = u.protocol === "https:" || u.protocol === "http:" && LOCAL_HOSTS.includes(u.hostname);
-  if (!secure || u.username || u.password || u.search || u.hash) return null;
-  return u.origin + u.pathname.replace(/\/+$/, "");
-}
-function originOf(baseUrl) {
-  return new URL(baseUrl).origin;
 }
 function originPattern(baseUrl) {
   const u = new URL(baseUrl);
   return `${u.protocol}//${u.hostname}/*`;
-}
-function cleanModels(list) {
-  const models = [];
-  for (const m of list.slice(0, MAX_MODELS)) {
-    const label = cleanLabel(m?.label);
-    if (!isModelId(m?.id) || !label || models.some((x) => x.id === m.id)) continue;
-    models.push({ id: m.id, label, default: m.default === true && !models.some((x) => x.default), reasoning: m.reasoning === true });
-  }
-  return models;
-}
-function cleanProvider(p) {
-  if (!p || typeof p.id !== "string" || !Array.isArray(p.models)) return null;
-  let head;
-  if (Object.hasOwn(VENDORS, p.id)) {
-    const v = VENDORS[p.id];
-    head = { id: p.id, protocol: v.protocol, label: v.label ?? null, baseUrl: v.baseUrl ?? null, custom: false };
-  } else {
-    const label = cleanLabel(p.label, 40);
-    const baseUrl = cleanBaseUrl(p.baseUrl);
-    if (!CUSTOM_ID.test(p.id) || p.protocol !== "openai" || !label || !baseUrl) return null;
-    head = { id: p.id, protocol: "openai", label, baseUrl, custom: true };
-  }
-  const models = cleanModels(p.models);
-  return models.length ? { ...head, models } : null;
-}
-function validateConfig(raw) {
-  if (!raw || typeof raw !== "object" || raw.schema !== CONFIG_SCHEMA || !Array.isArray(raw.providers)) return null;
-  const providers = [];
-  for (const entry of raw.providers.slice(0, MAX_PROVIDERS)) {
-    const p = cleanProvider(entry);
-    if (p && !providers.some((x) => x.id === p.id)) providers.push(p);
-  }
-  return providers.length ? { schema: CONFIG_SCHEMA, providers } : null;
-}
-function pickModel(config, providerId, stored) {
-  const models = config.providers.find((p) => p.id === providerId)?.models ?? [];
-  return (models.find((m) => m.id === stored) ?? models.find((m) => m.default) ?? models[0])?.id ?? null;
-}
-function pickProvider(config, stored) {
-  return (config.providers.find((p) => p.id === stored) ?? config.providers[0]).id;
-}
-async function fetchConfig(fetchImpl, { url = CONFIG_URL, timeoutMs = 5e3 } = {}) {
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
-  try {
-    const res = await fetchImpl(url, { signal: ctrl.signal, cache: "no-cache", credentials: "omit", referrerPolicy: "no-referrer" });
-    if (!res.ok) throw new Error(`config HTTP ${res.status}`);
-    const text = await res.text();
-    if (text.length > MAX_BYTES) throw new Error("config too large");
-    const config = validateConfig(JSON.parse(text));
-    if (!config) throw new Error("config has no usable providers");
-    return config;
-  } finally {
-    clearTimeout(timer);
-  }
-}
-function createConfigStore({ storage, fetchImpl, defaults: defaults2, url = CONFIG_URL, now = Date.now, key = "remoteConfig" }) {
-  const bundled = validateConfig(defaults2);
-  if (!bundled) throw new Error("bundled model list is invalid");
-  let pending = null;
-  return {
-    async get() {
-      const saved = await storage.get(key).catch(() => null);
-      const config = validateConfig(saved?.config);
-      return config ? { config, source: "remote", fetchedAt: saved.fetchedAt ?? null } : { config: bundled, source: "bundled", fetchedAt: null };
-    },
-    /** Concurrent calls share one request. Resolves to { ok: true } or { ok: false, error }. */
-    refresh() {
-      pending ??= fetchConfig(fetchImpl, { url }).then(async (config) => (await storage.set(key, { config, fetchedAt: now() }), { ok: true })).catch((err) => ({ ok: false, error: String(err?.message ?? err) })).finally(() => pending = null);
-      return pending;
-    }
-  };
 }
 
 // src/cli.js
@@ -18037,13 +17939,7 @@ function traceBackend(backend, log, now = () => Date.now()) {
   };
 }
 
-// src/openai-backend.js
-var MAX_TURNS2 = 4;
-function toChatContent(blocks) {
-  return blocks.map(
-    (b) => b.type === "image" ? { type: "image_url", image_url: { url: `data:${b.source.media_type};base64,${b.source.data}` } } : { type: "text", text: b.text }
-  );
-}
+// src/http-error.js
 function httpError(status, bodyText) {
   let detail = "";
   try {
@@ -18052,6 +17948,133 @@ function httpError(status, bodyText) {
   } catch {
   }
   return Object.assign(new Error(`HTTP ${status}${detail ? `: ${String(detail).slice(0, 200)}` : ""}`), { status });
+}
+
+// src/models.js
+var CLAUDE_CODE = [
+  { id: "sonnet", label: "Claude Sonnet (latest)" },
+  { id: "opus", label: "Claude Opus (latest)" }
+];
+var FALLBACK_MODELS = {
+  api: [
+    { id: "claude-sonnet-5-5", label: "Claude Sonnet 5.5" },
+    { id: "claude-opus-5-5", label: "Claude Opus 5.5" }
+  ],
+  subscription: CLAUDE_CODE,
+  aistudio: [
+    { id: "gemini-3.8-flash", label: "Gemini 3.8 Flash" },
+    { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash-Lite" }
+  ]
+};
+var DEFAULT_MODELS = { api: DEFAULT_MODEL, subscription: "sonnet", aistudio: "gemini-3.8-flash" };
+var MAX_MODELS = 100;
+var CONTROL = /[\u0000-\u001f\u007f]/;
+function cleanList(items) {
+  const out = [];
+  for (const m of Array.isArray(items) ? items : []) {
+    const label = typeof m?.label === "string" ? m.label.trim().slice(0, 60) : "";
+    if (!isModelId(m?.id) || !label || CONTROL.test(label) || out.some((x) => x.id === m.id)) continue;
+    out.push({ id: m.id, label });
+    if (out.length >= MAX_MODELS) break;
+  }
+  return out;
+}
+function parseAnthropicModels(json) {
+  const items = Array.isArray(json?.data) ? json.data : [];
+  return cleanList(items.map((m) => ({ id: m?.id, label: m?.display_name || m?.id })));
+}
+var NOT_FOR_QUESTIONS = /(^|-)(tts|image|live|embedding|transcribe|translate|audio|imagen|veo)(-|$)/;
+function parseGoogleModels(json) {
+  const items = [];
+  for (const m of Array.isArray(json?.models) ? json.models : []) {
+    const id = typeof m?.name === "string" ? m.name.replace(/^models\//, "") : "";
+    if (!id.startsWith("gemini-") || NOT_FOR_QUESTIONS.test(id)) continue;
+    if (!Array.isArray(m.supportedGenerationMethods) || !m.supportedGenerationMethods.includes("generateContent")) continue;
+    items.push({ id, label: m.displayName || id });
+  }
+  return cleanList(items);
+}
+var LISTING = {
+  api: {
+    url: "https://api.anthropic.com/v1/models?limit=1000",
+    headers: (key) => ({ "x-api-key": key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" }),
+    parse: parseAnthropicModels
+  },
+  aistudio: {
+    url: "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000",
+    headers: (key) => ({ "x-goog-api-key": key }),
+    parse: parseGoogleModels
+  }
+};
+var canListModels = (provider) => Object.hasOwn(LISTING, provider.id);
+async function listModels(provider, apiKey, fetchImpl, { timeoutMs = 8e3 } = {}) {
+  if (!canListModels(provider)) throw new Error("this provider has no model list");
+  const how = LISTING[provider.id];
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetchImpl(how.url, { headers: how.headers(apiKey), signal: ctrl.signal, credentials: "omit", referrerPolicy: "no-referrer" });
+    const text = await res.text();
+    if (!res.ok) throw httpError(res.status, text);
+    const models = how.parse(JSON.parse(text));
+    if (!models.length) throw new Error("the provider returned no usable models");
+    return models;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+function pickModel({ models, live }, providerId, stored) {
+  const has2 = (id) => models.some((m) => m.id === id);
+  if (stored && (has2(stored) || !live && isModelId(stored))) return stored;
+  const fallback = DEFAULT_MODELS[providerId];
+  return (has2(fallback) ? fallback : models[0]?.id) ?? fallback ?? null;
+}
+function createModelStore({ storage, fetchImpl, now = Date.now, key = "modelLists", maxAgeMs = 60 * 60 * 1e3 }) {
+  const pending = /* @__PURE__ */ new Map();
+  const readAll = async () => {
+    const all = await storage.get(key).catch(() => null);
+    return all && typeof all === "object" ? all : {};
+  };
+  async function get(provider) {
+    const saved = (await readAll())[provider.id];
+    const models = cleanList(saved?.models);
+    if (models.length) return { models, live: true, fetchedAt: saved.fetchedAt ?? null };
+    return { models: FALLBACK_MODELS[provider.id] ?? [], live: false, fetchedAt: null };
+  }
+  function refresh(provider, apiKey, { force = false } = {}) {
+    if (!canListModels(provider)) return Promise.resolve({ ok: true, skipped: "not-listable" });
+    if (!apiKey) return Promise.resolve({ ok: true, skipped: "no-key" });
+    if (pending.has(provider.id)) return pending.get(provider.id);
+    const job = (async () => {
+      if (!force) {
+        const current = await get(provider);
+        if (current.live && current.fetchedAt != null && now() - current.fetchedAt < maxAgeMs) return { ok: true, skipped: "fresh" };
+      }
+      try {
+        const models = await listModels(provider, apiKey, fetchImpl);
+        const all = await readAll();
+        await storage.set(key, { ...all, [provider.id]: { models, fetchedAt: now() } });
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: String(err?.message ?? err) };
+      }
+    })().finally(() => pending.delete(provider.id));
+    pending.set(provider.id, job);
+    return job;
+  }
+  async function clear(provider) {
+    const { [provider.id]: _gone, ...rest } = await readAll();
+    await storage.set(key, rest);
+  }
+  return { get, refresh, clear };
+}
+
+// src/openai-backend.js
+var MAX_TURNS2 = 4;
+function toChatContent(blocks) {
+  return blocks.map(
+    (b) => b.type === "image" ? { type: "image_url", image_url: { url: `data:${b.source.media_type};base64,${b.source.data}` } } : { type: "text", text: b.text }
+  );
 }
 function parseArguments(args) {
   if (args && typeof args === "object") return args;
@@ -18062,7 +18085,7 @@ function parseArguments(args) {
     return null;
   }
 }
-function openaiBackend({ baseUrl, apiKey = "", model, effort, reasoning = false, strict = false, fetchImpl = (...a) => fetch(...a), timeoutMs = 12e4 }) {
+function openaiBackend({ baseUrl, apiKey = "", model, fetchImpl = (...a) => fetch(...a), timeoutMs = 12e4 }) {
   async function post(body) {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), timeoutMs);
@@ -18089,7 +18112,7 @@ function openaiBackend({ baseUrl, apiKey = "", model, effort, reasoning = false,
       const tools = [
         {
           type: "function",
-          function: { name: answerTool.name, description: answerTool.description, parameters: answerTool.input_schema, ...strict ? { strict: true } : {} }
+          function: { name: answerTool.name, description: answerTool.description, parameters: answerTool.input_schema }
         }
       ];
       const messages = [
@@ -18106,7 +18129,7 @@ function openaiBackend({ baseUrl, apiKey = "", model, effort, reasoning = false,
 Then call submit_answer again.` });
           }
           for (let turn = 0; turn < MAX_TURNS2; turn++) {
-            const data = await post({ model, messages, tools, tool_choice: "auto", ...reasoning ? { reasoning_effort: effort } : {} });
+            const data = await post({ model, messages, tools, tool_choice: "auto" });
             const choice = data.choices?.[0];
             const message = choice?.message;
             if (!message) throw new Error("empty response");
@@ -18140,72 +18163,18 @@ Then call submit_answer again.` });
 }
 
 // src/provider-keys.js
-var originFor = (provider) => provider.baseUrl ? originOf(provider.baseUrl) : null;
+var keyOf = (entry) => typeof entry === "string" ? entry : typeof entry?.key === "string" ? entry.key : "";
 function keyFor(stored, provider) {
-  if (provider.id === "api") return { key: stored.apiKey ?? "", changed: false };
-  const entry = stored.providerKeys?.[provider.id];
-  if (!entry?.key) return { key: "", changed: false };
-  if (entry.origin !== originFor(provider)) return { key: "", changed: true };
-  return { key: entry.key, changed: false };
+  return provider.id === "api" ? stored.apiKey ?? "" : keyOf(stored.providerKeys?.[provider.id]);
 }
 function keyPatch(stored, provider, key) {
   const clean = String(key ?? "").trim();
   if (provider.id === "api") return { apiKey: clean };
   const providerKeys = { ...stored.providerKeys };
-  if (clean) providerKeys[provider.id] = { key: clean, origin: originFor(provider) };
+  if (clean) providerKeys[provider.id] = clean;
   else delete providerKeys[provider.id];
   return { providerKeys };
 }
-
-// public/models.json
-var models_default = {
-  schema: 1,
-  updated: "2026-12-14",
-  providers: [
-    {
-      id: "api",
-      models: [
-        {
-          id: "claude-sonnet-5-5",
-          label: "Claude Sonnet 5.5",
-          default: true
-        },
-        {
-          id: "claude-opus-5-5",
-          label: "Claude Opus 5.5"
-        }
-      ]
-    },
-    {
-      id: "subscription",
-      models: [
-        {
-          id: "claude-sonnet-5-5",
-          label: "Claude Sonnet 5.5",
-          default: true
-        },
-        {
-          id: "claude-opus-5-5",
-          label: "Claude Opus 5.5"
-        }
-      ]
-    },
-    {
-      id: "aistudio",
-      models: [
-        {
-          id: "gemini-3.8-flash",
-          label: "Gemini 3.8 Flash",
-          default: true
-        },
-        {
-          id: "gemini-3.5-flash-lite",
-          label: "Gemini 3.5 Flash-Lite"
-        }
-      ]
-    }
-  ]
-};
 
 // src/background.js
 var MAX_PARALLEL = 4;
@@ -18216,10 +18185,9 @@ var tracer = createTracer({
   load: async () => (await chrome.storage.local.get(TRACE_KEY))[TRACE_KEY] ?? [],
   save: (events) => chrome.storage.local.set({ [TRACE_KEY]: events })
 });
-var modelList = createConfigStore({
+var modelStore = createModelStore({
   storage: { get: async (key) => (await chrome.storage.local.get(key))[key], set: (key, value) => chrome.storage.local.set({ [key]: value }) },
-  fetchImpl: (...args) => fetch(...args),
-  defaults: models_default
+  fetchImpl: (...args) => fetch(...args)
 });
 var inFlight = /* @__PURE__ */ new Map();
 var running = 0;
@@ -18227,17 +18195,12 @@ var queue = [];
 var SETTING_KEYS = ["apiKey", "providerKeys", "model", "models", "effort", "enabled", "customPrompt", "backend", "debug"];
 async function settings() {
   const s = await chrome.storage.local.get(SETTING_KEYS);
-  const { config } = await modelList.get();
-  const backend = pickProvider(config, s.backend);
-  const provider = config.providers.find((p) => p.id === backend);
-  const model = pickModel(config, backend, s.models?.[backend] ?? s.model) ?? DEFAULT_MODEL;
-  const { key, changed } = keyFor(s, provider);
+  const provider = pickProvider(s.backend);
+  const model = pickModel(await modelStore.get(provider), provider.id, s.models?.[provider.id] ?? s.model) ?? DEFAULT_MODEL;
   return {
-    backend,
+    backend: provider.id,
     provider,
-    modelInfo: provider.models.find((m) => m.id === model) ?? null,
-    apiKey: key,
-    keyChanged: changed,
+    apiKey: keyFor(s, provider),
     model,
     effort: s.effort ?? DEFAULT_EFFORT,
     enabled: s.enabled ?? true,
@@ -18288,8 +18251,7 @@ async function solve({ formId, form, question }, sender) {
   if (!cfg.enabled) return log("rejected", { reason: "disabled" }), { ok: false, error: "disabled" };
   const subscription = cfg.provider.protocol === "claude-code";
   const isOpenAi = cfg.provider.protocol === "openai";
-  if (cfg.keyChanged) return log("rejected", { reason: "key-origin-changed" }), { ok: false, error: "key-origin-changed" };
-  if (!subscription && !cfg.apiKey && !cfg.provider.custom) return log("rejected", { reason: "no-api-key" }), { ok: false, error: "no-api-key" };
+  if (!subscription && !cfg.apiKey) return log("rejected", { reason: "no-api-key" }), { ok: false, error: "no-api-key" };
   if (isOpenAi && !await chrome.permissions.contains({ origins: [originPattern(cfg.provider.baseUrl)] })) {
     return log("rejected", { reason: "no-permission", origin: originPattern(cfg.provider.baseUrl) }), { ok: false, error: "no-permission" };
   }
@@ -18309,9 +18271,7 @@ async function solve({ formId, form, question }, sender) {
     const inner = subscription ? cliBackend(host.transport, { model: cfg.model, effort: cfg.effort }) : isOpenAi ? openaiBackend({
       baseUrl: cfg.provider.baseUrl,
       apiKey: cfg.apiKey,
-      model: cfg.model,
-      effort: cfg.effort,
-      reasoning: cfg.modelInfo?.reasoning === true
+      model: cfg.model
     }) : apiBackend(new Anthropic({ apiKey: cfg.apiKey, dangerouslyAllowBrowser: true }), { model: cfg.model, effort: cfg.effort });
     const backend = cfg.debug ? traceBackend(inner, log) : inner;
     const result = await solveWithBackend(backend, { form, question, images, customPrompt: cfg.customPrompt });
@@ -18330,6 +18290,18 @@ async function solve({ formId, form, question }, sender) {
   inFlight.set(key, job);
   return job;
 }
+async function modelsReply(error = null) {
+  const cfg = await settings();
+  const list = await modelStore.get(cfg.provider);
+  const models = list.models.some((m) => m.id === cfg.model) ? list.models : [...list.models, { id: cfg.model, label: cfg.model }];
+  return { providers: PROVIDERS, backend: cfg.backend, key: cfg.apiKey, model: cfg.model, models, defaultModel: DEFAULT_MODELS[cfg.backend] ?? null, live: list.live, error };
+}
+async function refreshModels(force) {
+  const { provider, apiKey } = await settings();
+  if (provider.protocol === "openai" && !await chrome.permissions.contains({ origins: [originPattern(provider.baseUrl)] })) return modelsReply("no-permission");
+  const r = await modelStore.refresh(provider, apiKey, { force });
+  return modelsReply(r.ok ? null : r.error);
+}
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg?.type === "solve") {
     solve(msg, sender).then(sendResponse);
@@ -18344,16 +18316,19 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return false;
   }
   if (msg?.type === "get-models") {
-    Promise.all([modelList.get(), settings()]).then(
-      ([{ config, source, fetchedAt }, cfg]) => sendResponse({ providers: config.providers, backend: cfg.backend, model: cfg.model, key: cfg.apiKey, keyChanged: cfg.keyChanged, source, fetchedAt })
-    );
+    modelsReply().then(sendResponse);
+    return true;
+  }
+  if (msg?.type === "refresh-models") {
+    refreshModels(msg.force === true).then(sendResponse);
     return true;
   }
   if (msg?.type === "set-key") {
-    Promise.all([modelList.get(), chrome.storage.local.get(["apiKey", "providerKeys"])]).then(async ([{ config }, stored]) => {
-      const provider = config.providers.find((p) => p.id === msg.provider);
-      if (!provider || provider.protocol === "claude-code") return sendResponse({ ok: false });
+    chrome.storage.local.get(["apiKey", "providerKeys"]).then(async (stored) => {
+      const provider = PROVIDERS.find((p) => p.id === msg.provider);
+      if (!provider?.needsKey) return sendResponse({ ok: false });
       await chrome.storage.local.set(keyPatch(stored, provider, msg.key));
+      await modelStore.clear(provider);
       sendResponse({ ok: true });
     });
     return true;
@@ -18363,9 +18338,6 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
 });
-var refreshModels = () => modelList.refresh().then((r) => r.ok || console.warn("[forms-solver] model list not refreshed:", r.error));
-chrome.runtime.onStartup.addListener(refreshModels);
-chrome.runtime.onInstalled.addListener(refreshModels);
 chrome.commands.onCommand.addListener(async (command) => {
   if (command !== "toggle") return;
   const { enabled } = await settings();

@@ -19,7 +19,7 @@
     #hostStatus { margin-top: 8px; font-size: 12px; }
     #hostHint { margin-top: 4px; color: var(--muted); font-size: 12px; }
     #hostHint code { font: 11px ui-monospace, monospace; }
-    #providerHint { margin-top: 6px; color: var(--muted); font-size: 12px; }
+    #providerHint, #modelsHint { margin-top: 6px; color: var(--muted); font-size: 12px; }
     #providerHint p { margin: 0 0 4px; }
     #allowAccess { margin-top: 6px; }
     [hidden] { display: none; }
@@ -48,6 +48,7 @@
   </div>
   <label for="model" data-i18n="modelLabel">Model</label>
   <select id="model"></select>
+  <div id="modelsHint" hidden></div>
   <div id="effortBox">
     <label for="effort" data-i18n="effortLabel">Effort</label>
     <select id="effort">

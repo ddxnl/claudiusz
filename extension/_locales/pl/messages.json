@@ -148,5 +148,16 @@
   },
   "noWebHint": {
     "message": "Ten provider nie ma wyszukiwarki. Odpowiedzi pochodzą z wiedzy modelu i nie są weryfikowane."
+  },
+  "modelsBuiltIn": {
+    "message": "Pokazana jest wbudowana lista modeli. Dodaj klucz (i zezwól na dostęp), żeby wczytać modele dostępne dla Ciebie."
+  },
+  "modelsLoadFailed": {
+    "message": "Nie udało się wczytać listy modeli ($E$). Pokazana jest wbudowana lista.",
+    "placeholders": {
+      "e": {
+        "content": "$1"
+      }
+    }
   }
 }

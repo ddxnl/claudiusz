@@ -148,5 +148,16 @@
   },
   "noWebHint": {
     "message": "此提供商没有网络搜索。答案来自模型自身的知识，未经验证。"
+  },
+  "modelsBuiltIn": {
+    "message": "当前显示内置模型列表。添加密钥（并允许访问）即可加载你可用的模型。"
+  },
+  "modelsLoadFailed": {
+    "message": "无法加载模型列表（$E$）。当前显示内置列表。",
+    "placeholders": {
+      "e": {
+        "content": "$1"
+      }
+    }
   }
 }
