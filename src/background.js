@@ -7,7 +7,7 @@ import { createHostClient, createLimitGate } from "./host-client.js";
 import { createTracer, traceBackend, TRACE_KEY } from "./trace.js";
 import { HOST_VERSION, hostVersionState } from "./host-version.js";
 import { compareVersions } from "./version.js";
-import { LATEST_RELEASE_API, RELEASES_PAGE } from "./release.js";
+import { LATEST_RELEASE_API, RELEASES_PAGE, REPO } from "./release.js";
 
 const MAX_PARALLEL = 6;
 const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/gif", "image/webp"]);
@@ -41,6 +41,19 @@ function showHostState(r) {
 const UPDATE_KEY = "updateInfo";
 const UPDATE_CHECK_MS = 6 * 60 * 60_000;
 const currentVersion = () => chrome.runtime.getManifest().version;
+// Fallback when the API refuses (60 calls per hour per IP): the manifest on main, served with CORS and no API limit.
+const MAIN_MANIFEST = `https://raw.githubusercontent.com/${REPO}/main/extension/manifest.json`;
+
+async function fetchLatest() {
+  const res = await fetch(LATEST_RELEASE_API, { headers: { Accept: "application/vnd.github+json" } });
+  if (res.ok) {
+    const release = await res.json();
+    return { latest: String(release.tag_name ?? "").replace(/^v/, ""), url: release.html_url ?? RELEASES_PAGE };
+  }
+  const raw = await fetch(MAIN_MANIFEST, { cache: "no-store" });
+  if (!raw.ok) return null;
+  return { latest: String((await raw.json()).version ?? ""), url: `${RELEASES_PAGE}/latest` };
+}
 
 function updateState(info) {
   const current = currentVersion();
@@ -56,13 +69,8 @@ async function checkForUpdate(force = false) {
   updateCheck ??= (async () => {
     let info = stored;
     try {
-      const res = await fetch(LATEST_RELEASE_API, { headers: { Accept: "application/vnd.github+json" } });
-      if (res.ok) {
-        const release = await res.json();
-        info = { latest: String(release.tag_name ?? "").replace(/^v/, ""), url: release.html_url ?? RELEASES_PAGE, checkedAt: Date.now() };
-      } else {
-        info = { ...stored, checkedAt: Date.now() }; // no release yet or rate limited: try again later
-      }
+      const found = await fetchLatest();
+      info = found ? { ...found, checkedAt: Date.now() } : { ...stored, checkedAt: Date.now() }; // nothing found: try again later
       await chrome.storage.local.set({ [UPDATE_KEY]: info });
     } catch (err) {
       console.warn("[forms-solver] update check failed", err);

@@ -17977,6 +17977,17 @@ function showHostState(r) {
 var UPDATE_KEY = "updateInfo";
 var UPDATE_CHECK_MS = 6 * 60 * 6e4;
 var currentVersion = () => chrome.runtime.getManifest().version;
+var MAIN_MANIFEST = `https://raw.githubusercontent.com/${REPO}/main/extension/manifest.json`;
+async function fetchLatest() {
+  const res = await fetch(LATEST_RELEASE_API, { headers: { Accept: "application/vnd.github+json" } });
+  if (res.ok) {
+    const release = await res.json();
+    return { latest: String(release.tag_name ?? "").replace(/^v/, ""), url: release.html_url ?? RELEASES_PAGE };
+  }
+  const raw = await fetch(MAIN_MANIFEST, { cache: "no-store" });
+  if (!raw.ok) return null;
+  return { latest: String((await raw.json()).version ?? ""), url: `${RELEASES_PAGE}/latest` };
+}
 function updateState(info) {
   const current = currentVersion();
   const latest = info?.latest ?? null;
@@ -17989,13 +18000,8 @@ async function checkForUpdate(force = false) {
   updateCheck ??= (async () => {
     let info = stored;
     try {
-      const res = await fetch(LATEST_RELEASE_API, { headers: { Accept: "application/vnd.github+json" } });
-      if (res.ok) {
-        const release = await res.json();
-        info = { latest: String(release.tag_name ?? "").replace(/^v/, ""), url: release.html_url ?? RELEASES_PAGE, checkedAt: Date.now() };
-      } else {
-        info = { ...stored, checkedAt: Date.now() };
-      }
+      const found = await fetchLatest();
+      info = found ? { ...found, checkedAt: Date.now() } : { ...stored, checkedAt: Date.now() };
       await chrome.storage.local.set({ [UPDATE_KEY]: info });
     } catch (err) {
       console.warn("[forms-solver] update check failed", err);
