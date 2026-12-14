@@ -6,7 +6,8 @@ import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { frame } from "../host/host.mjs";
+import { frame, MAX_PARALLEL } from "../host/host.mjs";
+import { HOST_VERSION } from "../src/host-version.js";
 
 const HOST = fileURLToPath(new URL("../host/host.mjs", import.meta.url));
 const FIXTURE = fileURLToPath(new URL("./fixtures/cli-search-fetch.jsonl", import.meta.url));
@@ -95,7 +96,7 @@ test("API key variables are not passed to the CLI", async () => {
 
 test("status: only loggedIn and subscriptionType leave the host", async () => {
   const [res] = await ask([{ id: 3, type: "status" }]);
-  assert.deepEqual(res, { id: 3, ok: true, loggedIn: true, subscriptionType: "pro" });
+  assert.deepEqual(res, { id: 3, ok: true, loggedIn: true, subscriptionType: "pro", version: HOST_VERSION, canUpdate: false });
 });
 
 test("status: logged out", async () => {
@@ -122,11 +123,12 @@ test("missing CLI is reported, not thrown", async () => {
   assert.equal(res.error.code, "no-cli");
 });
 
-test("more than two runs wait for a free slot", async () => {
+test("runs beyond MAX_PARALLEL wait for a free slot", async () => {
   const t0 = Date.now();
-  const res = await ask([solveReq(8), solveReq(9), solveReq(10)], { FAKE_MODE: "hang", HOST_TIMEOUT_MS: "700" });
-  assert.deepEqual(res.map((r) => r.error.code), ["timeout", "timeout", "timeout"]);
-  assert.ok(Date.now() - t0 >= 1300, "third run starts only after a slot frees (two timeouts in sequence)");
+  const reqs = Array.from({ length: MAX_PARALLEL + 1 }, (_, i) => solveReq(100 + i));
+  const res = await ask(reqs, { FAKE_MODE: "hang", HOST_TIMEOUT_MS: "700" });
+  assert.deepEqual(res.map((r) => r.error.code), reqs.map(() => "timeout"));
+  assert.ok(Date.now() - t0 >= 1300, "the extra run starts only after a slot frees (two timeouts in sequence)");
 });
 
 test("unknown request type", async () => {

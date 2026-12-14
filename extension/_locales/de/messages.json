@@ -119,8 +119,49 @@
   "hostError": {
     "message": "Fehler des Helfers."
   },
+  "hostOutdated": {
+    "message": "Der Helfer ist veraltet. Aktualisiere ihn für schnellere Antworten."
+  },
+  "hostOutdatedManual": {
+    "message": "Der Helfer ist veraltet. Führe den Installationsbefehl erneut aus (in einem Git-Klon: git pull && npm run install-host) und lade die Erweiterung neu."
+  },
+  "updateHost": {
+    "message": "Helfer aktualisieren"
+  },
+  "hostUpdating": {
+    "message": "Helfer wird aktualisiert…"
+  },
+  "hostUpdated": {
+    "message": "Helfer aktualisiert."
+  },
+  "hostUpdateFailed": {
+    "message": "Aktualisierung fehlgeschlagen:"
+  },
+  "updateAvailable": {
+    "message": "Version $P1$ ist verfügbar (installiert: $P2$).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "updateHint": {
+    "message": "Lade forms-solver-extension.zip herunter, entpacke es in deinen Erweiterungsordner (Dateien überschreiben) und lade die Erweiterung neu. In einem Git-Klon: git pull && npm run build."
+  },
+  "openRelease": {
+    "message": "Release-Seite öffnen"
+  },
   "enabledHint": {
     "message": "Tastenkürzel zum Starten/Stoppen des Lösens:"
+  },
+  "fastLabel": {
+    "message": "Schnellmodus (nur bei Unsicherheit suchen)"
+  },
+  "fastHint": {
+    "message": "Antwortet aus dem Wissen des Modells, ohne zusätzliche Prüfrunde. Schneller, aber etwas weniger zuverlässig."
   },
   "apiKeyLabelFor": {
     "message": "$P$ API-Schlüssel",

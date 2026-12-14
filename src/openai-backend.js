@@ -55,8 +55,8 @@ export function openaiBackend({ baseUrl, apiKey = "", model, fetchImpl = (...a) 
 
   return {
     web: false,
-    open({ form, question, images, system }) {
-      const answerTool = buildAnswerTool(question);
+    open({ form, question, images, system, fast }) {
+      const answerTool = buildAnswerTool(question, { fast });
       const tools = [
         {
           type: "function",

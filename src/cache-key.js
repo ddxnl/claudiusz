@@ -9,7 +9,7 @@ function hash(text) {
   return (h >>> 0).toString(36);
 }
 
-export function cacheKey(formId, question, model, customPrompt, backend) {
+export function cacheKey(formId, question, model, customPrompt, backend, fast = false) {
   const { qid, title, description, kind, options, rows, columns, images } = question;
-  return `ans:${formId}:${qid}:${hash(JSON.stringify({ title, description, kind, options, rows, columns, images, model, customPrompt, backend }))}`;
+  return `ans:${formId}:${qid}:${hash(JSON.stringify({ title, description, kind, options, rows, columns, images, model, customPrompt, backend, ...(fast ? { fast } : {}) }))}`;
 }

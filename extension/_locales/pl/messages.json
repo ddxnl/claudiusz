@@ -119,8 +119,49 @@
   "hostError": {
     "message": "Błąd pomocnika."
   },
+  "hostOutdated": {
+    "message": "Pomocnik jest nieaktualny. Zaktualizuj go, żeby odpowiedzi były szybsze."
+  },
+  "hostOutdatedManual": {
+    "message": "Pomocnik jest nieaktualny. Uruchom ponownie polecenie instalacji (w klonie gita: git pull && npm run install-host), potem przeładuj rozszerzenie."
+  },
+  "updateHost": {
+    "message": "Zaktualizuj pomocnika"
+  },
+  "hostUpdating": {
+    "message": "Aktualizuję pomocnika…"
+  },
+  "hostUpdated": {
+    "message": "Pomocnik zaktualizowany."
+  },
+  "hostUpdateFailed": {
+    "message": "Aktualizacja nie powiodła się:"
+  },
+  "updateAvailable": {
+    "message": "Dostępna jest wersja $P1$ (masz $P2$).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "updateHint": {
+    "message": "Pobierz forms-solver-extension.zip, rozpakuj go do folderu rozszerzenia (nadpisując pliki) i przeładuj rozszerzenie. W klonie gita: git pull && npm run build."
+  },
+  "openRelease": {
+    "message": "Otwórz stronę wydania"
+  },
   "enabledHint": {
     "message": "Skrót do włączania/wyłączania rozwiązywania:"
+  },
+  "fastLabel": {
+    "message": "Tryb szybki (szukaj tylko w razie wątpliwości)"
+  },
+  "fastHint": {
+    "message": "Odpowiada z wiedzy modelu, bez dodatkowej rundy weryfikacji. Szybciej, ale nieco mniej pewnie."
   },
   "apiKeyLabelFor": {
     "message": "Klucz API $P$",

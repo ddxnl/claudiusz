@@ -119,8 +119,49 @@
   "hostError": {
     "message": "Helper error."
   },
+  "hostOutdated": {
+    "message": "The helper is out of date. Update it for faster answers."
+  },
+  "hostOutdatedManual": {
+    "message": "The helper is out of date. Run the install command again (in a git clone: git pull && npm run install-host), then reload the extension."
+  },
+  "updateHost": {
+    "message": "Update helper"
+  },
+  "hostUpdating": {
+    "message": "Updating the helper…"
+  },
+  "hostUpdated": {
+    "message": "Helper updated."
+  },
+  "hostUpdateFailed": {
+    "message": "Update failed:"
+  },
+  "updateAvailable": {
+    "message": "Version $P1$ is available (you have $P2$).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "updateHint": {
+    "message": "Download forms-solver-extension.zip, unzip it over your extension folder and reload the extension. In a git clone: git pull && npm run build."
+  },
+  "openRelease": {
+    "message": "Open the release page"
+  },
   "enabledHint": {
     "message": "Shortcut to start/stop solving:"
+  },
+  "fastLabel": {
+    "message": "Fast mode (search only when unsure)"
+  },
+  "fastHint": {
+    "message": "Answers from the model's knowledge, no extra verification round. Faster, slightly less reliable."
   },
   "apiKeyLabelFor": {
     "message": "$P$ API key",

@@ -119,8 +119,49 @@
   "hostError": {
     "message": "助手出错。"
   },
+  "hostOutdated": {
+    "message": "助手版本过旧。更新后回答会更快。"
+  },
+  "hostOutdatedManual": {
+    "message": "助手版本过旧。请重新运行安装命令（如果是 git 克隆：git pull && npm run install-host），然后重新加载扩展。"
+  },
+  "updateHost": {
+    "message": "更新助手"
+  },
+  "hostUpdating": {
+    "message": "正在更新助手…"
+  },
+  "hostUpdated": {
+    "message": "助手已更新。"
+  },
+  "hostUpdateFailed": {
+    "message": "更新失败："
+  },
+  "updateAvailable": {
+    "message": "有新版本 $P1$ 可用（当前为 $P2$）。",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "updateHint": {
+    "message": "下载 forms-solver-extension.zip，解压覆盖到扩展文件夹，然后重新加载扩展。如果是 git 克隆：git pull && npm run build。"
+  },
+  "openRelease": {
+    "message": "打开发布页面"
+  },
   "enabledHint": {
     "message": "开始/停止解答的快捷键："
+  },
+  "fastLabel": {
+    "message": "快速模式（仅在不确定时搜索）"
+  },
+  "fastHint": {
+    "message": "直接使用模型自身知识作答，不做额外核实。更快，但可靠性略低。"
   },
   "apiKeyLabelFor": {
     "message": "$P$ API 密钥",

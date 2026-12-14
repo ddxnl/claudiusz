@@ -110,7 +110,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
     debug = changes.debug.newValue ?? false;
     log(debug ? "tryb dev włączony: zdarzenia pojawią się tutaj" : "tryb dev wyłączony");
   }
-  if (enabled && (changes.apiKey || changes.backend || changes.model || changes.effort || changes.enabled)) {
+  if (enabled && (changes.apiKey || changes.backend || changes.model || changes.effort || changes.fast || changes.enabled)) {
     for (const qid of failed) requested.delete(qid);
     failed.clear();
     scan();

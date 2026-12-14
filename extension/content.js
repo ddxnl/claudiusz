@@ -199,7 +199,7 @@
       debug = changes.debug.newValue ?? false;
       log(debug ? "tryb dev w\u0142\u0105czony: zdarzenia pojawi\u0105 si\u0119 tutaj" : "tryb dev wy\u0142\u0105czony");
     }
-    if (enabled && (changes.apiKey || changes.backend || changes.model || changes.effort || changes.enabled)) {
+    if (enabled && (changes.apiKey || changes.backend || changes.model || changes.effort || changes.fast || changes.enabled)) {
       for (const qid of failed) requested.delete(qid);
       failed.clear();
       scan();

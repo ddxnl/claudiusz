@@ -5,12 +5,15 @@ import { cliBackend } from "./cli.js";
 import { cacheKey } from "./cache-key.js";
 import { createHostClient, createLimitGate } from "./host-client.js";
 import { createTracer, traceBackend, TRACE_KEY } from "./trace.js";
+import { HOST_VERSION, hostVersionState } from "./host-version.js";
+import { compareVersions } from "./version.js";
+import { LATEST_RELEASE_API, RELEASES_PAGE, REPO } from "./release.js";
 import { PROVIDERS, pickProvider, originPattern } from "./providers.js";
 import { createModelStore, pickModel, DEFAULT_MODELS } from "./models.js";
 import { openaiBackend } from "./openai-backend.js";
 import { keyFor, keyPatch } from "./provider-keys.js";
 
-const MAX_PARALLEL = 4;
+const MAX_PARALLEL = 6;
 const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/gif", "image/webp"]);
 
 const host = createHostClient((name) => chrome.runtime.connectNative(name), () => chrome.runtime.lastError?.message);
@@ -30,7 +33,85 @@ const inFlight = new Map(); // cacheKey -> Promise
 let running = 0;
 const queue = [];
 
-const SETTING_KEYS = ["apiKey", "providerKeys", "model", "models", "effort", "enabled", "customPrompt", "backend", "debug"];
+// Toolbar badge: "!" when the installed helper is out of date (more urgent), "NEW" when a newer release exists.
+const badge = { hostOutdated: false, updateAvailable: false };
+function refreshBadge() {
+  const [text, color] = badge.hostOutdated ? ["!", "#d93025"] : badge.updateAvailable ? ["NEW", "#1a73e8"] : ["", "#000"];
+  chrome.action.setBadgeText({ text }).catch(() => {});
+  if (text) chrome.action.setBadgeBackgroundColor({ color }).catch(() => {});
+}
+
+function showHostState(r) {
+  badge.hostOutdated = Boolean(r?.ok && hostVersionState(r.version) === "outdated");
+  refreshBadge();
+  return badge.hostOutdated;
+}
+
+// New release check against GitHub, at most every 6 hours (every 5 minutes while the popup is opened).
+const UPDATE_KEY = "updateInfo";
+const UPDATE_CHECK_MS = 6 * 60 * 60_000;
+const currentVersion = () => chrome.runtime.getManifest().version;
+// Fallback when the API refuses (60 calls per hour per IP): the manifest on main, served with CORS and no API limit.
+const MAIN_MANIFEST = `https://raw.githubusercontent.com/${REPO}/main/extension/manifest.json`;
+
+async function fetchLatest() {
+  const res = await fetch(LATEST_RELEASE_API, { headers: { Accept: "application/vnd.github+json" } });
+  if (res.ok) {
+    const release = await res.json();
+    return { latest: String(release.tag_name ?? "").replace(/^v/, ""), url: release.html_url ?? RELEASES_PAGE };
+  }
+  const raw = await fetch(MAIN_MANIFEST, { cache: "no-store" });
+  if (!raw.ok) return null;
+  return { latest: String((await raw.json()).version ?? ""), url: `${RELEASES_PAGE}/latest` };
+}
+
+function updateState(info) {
+  const current = currentVersion();
+  const latest = info?.latest ?? null;
+  return { current, latest, url: info?.url ?? RELEASES_PAGE, available: Boolean(latest) && compareVersions(latest, current) > 0 };
+}
+
+let updateCheck = null;
+async function checkForUpdate(force = false) {
+  const stored = (await chrome.storage.local.get(UPDATE_KEY))[UPDATE_KEY] ?? null;
+  // Even a forced check (popup opened) waits 5 minutes: GitHub allows 60 unauthenticated calls per hour.
+  if (stored && Date.now() - stored.checkedAt < (force ? 5 * 60_000 : UPDATE_CHECK_MS)) return updateState(stored);
+  updateCheck ??= (async () => {
+    let info = stored;
+    try {
+      const found = await fetchLatest();
+      info = found ? { ...found, checkedAt: Date.now() } : { ...stored, checkedAt: Date.now() }; // nothing found: try again later
+      await chrome.storage.local.set({ [UPDATE_KEY]: info });
+    } catch (err) {
+      console.warn("[forms-solver] update check failed", err);
+    }
+    return info;
+  })().finally(() => (updateCheck = null));
+  const state = updateState(await updateCheck);
+  badge.updateAvailable = state.available;
+  refreshBadge();
+  return state;
+}
+
+chrome.storage.local.get(UPDATE_KEY).then((s) => {
+  badge.updateAvailable = updateState(s[UPDATE_KEY]).available;
+  refreshBadge();
+});
+chrome.runtime.onStartup.addListener(() => checkForUpdate().catch(() => {}));
+chrome.runtime.onInstalled.addListener(() => checkForUpdate(true).catch(() => {}));
+
+async function hostStatus() {
+  const r = await host.status();
+  showHostState(r);
+  return r;
+}
+
+let hostChecked = null; // one version check per service worker life, on the first subscription question
+function checkHostOnce() {
+  hostChecked ??= hostStatus().catch(() => null);
+}
+
+const SETTING_KEYS = ["apiKey", "providerKeys", "model", "models", "effort", "enabled", "customPrompt", "backend", "debug", "fast"];
 
 async function settings() {
   const s = await chrome.storage.local.get(SETTING_KEYS);
@@ -45,6 +126,7 @@ async function settings() {
     effort: s.effort ?? DEFAULT_EFFORT,
     enabled: s.enabled ?? true,
     debug: s.debug ?? false,
+    fast: s.fast ?? false,
     customPrompt: s.customPrompt ?? "",
   };
 }
@@ -67,19 +149,21 @@ function toBase64(buffer) {
   return btoa(binary);
 }
 
-async function loadImages(images) {
-  const out = [];
-  for (const img of images) {
-    try {
-      const res = await fetch(img.url);
-      const mediaType = (res.headers.get("content-type") ?? "").split(";")[0].trim();
-      if (!res.ok || !IMAGE_TYPES.has(mediaType)) continue;
-      out.push({ option: img.option, mediaType, data: toBase64(await res.arrayBuffer()) });
-    } catch (err) {
-      console.warn("[forms-solver] image fetch failed", img.url, err);
-    }
+async function loadImage(img) {
+  try {
+    const res = await fetch(img.url);
+    const mediaType = (res.headers.get("content-type") ?? "").split(";")[0].trim();
+    if (!res.ok || !IMAGE_TYPES.has(mediaType)) return null;
+    return { option: img.option, mediaType, data: toBase64(await res.arrayBuffer()) };
+  } catch (err) {
+    console.warn("[forms-solver] image fetch failed", img.url, err);
+    return null;
   }
-  return out;
+}
+
+/** Fetches all images at once; keeps their order and drops the ones that failed. */
+async function loadImages(images) {
+  return (await Promise.all(images.map(loadImage))).filter(Boolean);
 }
 
 async function solve({ formId, form, question }, sender) {
@@ -90,7 +174,7 @@ async function solve({ formId, form, question }, sender) {
     if (sender?.tab?.id != null) chrome.tabs.sendMessage(sender.tab.id, { type: "trace-log", qid, ev, data }, { frameId: sender.frameId }).catch(() => {});
   };
   const log = cfg.debug ? (ev, data) => (tracer.log(qid, ev, data), relay(ev, data)) : () => {};
-  log("received", { title: question.title, kind: question.kind, backend: cfg.backend, model: cfg.model, effort: cfg.effort });
+  log("received", { title: question.title, kind: question.kind, backend: cfg.backend, model: cfg.model, effort: cfg.effort, fast: cfg.fast });
   if (!cfg.enabled) return (log("rejected", { reason: "disabled" }), { ok: false, error: "disabled" });
   const subscription = cfg.provider.protocol === "claude-code";
   const isOpenAi = cfg.provider.protocol === "openai";
@@ -99,10 +183,12 @@ async function solve({ formId, form, question }, sender) {
   if (isOpenAi && !(await chrome.permissions.contains({ origins: [originPattern(cfg.provider.baseUrl)] }))) {
     return (log("rejected", { reason: "no-permission", origin: originPattern(cfg.provider.baseUrl) }), { ok: false, error: "no-permission" });
   }
+  if (subscription) checkHostOnce();
+  checkForUpdate().catch(() => {});
   const pausedUntil = subscription ? limitGate.activeUntil() : 0;
   if (pausedUntil) return (log("rejected", { reason: "limit", until: new Date(pausedUntil).toISOString() }), { ok: false, error: "limit", resetsAt: pausedUntil });
 
-  const key = cacheKey(formId, question, cfg.model, cfg.customPrompt, cfg.backend);
+  const key = cacheKey(formId, question, cfg.model, cfg.customPrompt, cfg.backend, cfg.fast);
   const cached = (await chrome.storage.session.get(key))[key];
   if (cached) return (log("cache-hit", {}), { ok: true, result: cached });
   if (inFlight.has(key)) return (log("deduplicated", {}), inFlight.get(key));
@@ -117,14 +203,10 @@ async function solve({ formId, form, question }, sender) {
     const inner = subscription
       ? cliBackend(host.transport, { model: cfg.model, effort: cfg.effort })
       : isOpenAi
-        ? openaiBackend({
-            baseUrl: cfg.provider.baseUrl,
-            apiKey: cfg.apiKey,
-            model: cfg.model,
-          })
+        ? openaiBackend({ baseUrl: cfg.provider.baseUrl, apiKey: cfg.apiKey, model: cfg.model })
         : apiBackend(new Anthropic({ apiKey: cfg.apiKey, dangerouslyAllowBrowser: true }), { model: cfg.model, effort: cfg.effort });
     const backend = cfg.debug ? traceBackend(inner, log) : inner;
-    const result = await solveWithBackend(backend, { form, question, images, customPrompt: cfg.customPrompt });
+    const result = await solveWithBackend(backend, { form, question, images, customPrompt: cfg.customPrompt, fast: cfg.fast });
     result.ms = Date.now() - started;
     await chrome.storage.session.set({ [key]: result });
     log("result", { ms: result.ms, answer: result.answer, kind: result.kind, verified: result.verified, sources: result.sources, searches: result.searches });
@@ -164,10 +246,33 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true; // async response
   }
   if (msg?.type === "host-status") {
-    host
-      .status()
-      .then((r) => sendResponse({ ok: true, loggedIn: r.loggedIn, subscriptionType: r.subscriptionType, limitUntil: limitGate.activeUntil() }))
+    hostStatus()
+      .then((r) =>
+        sendResponse({
+          ok: true,
+          loggedIn: r.loggedIn,
+          subscriptionType: r.subscriptionType,
+          version: r.version ?? null,
+          expectedVersion: HOST_VERSION,
+          outdated: hostVersionState(r.version) === "outdated",
+          canUpdate: r.canUpdate === true,
+          limitUntil: limitGate.activeUntil(),
+        })
+      )
       .catch((err) => sendResponse({ ok: false, error: err?.code ?? "cli-error", message: String(err?.message ?? err), limitUntil: limitGate.activeUntil() }));
+    return true;
+  }
+  if (msg?.type === "update-status") {
+    checkForUpdate(msg.force === true)
+      .then((state) => sendResponse({ ok: true, ...state }))
+      .catch(() => sendResponse({ ok: false, current: currentVersion() }));
+    return true;
+  }
+  if (msg?.type === "host-update") {
+    host
+      .call({ type: "update" })
+      .then((r) => sendResponse({ ok: true, version: r.version ?? null }))
+      .catch((err) => sendResponse({ ok: false, error: err?.code ?? "update-failed", message: String(err?.message ?? err) }));
     return true;
   }
   if (msg?.type === "trace") {

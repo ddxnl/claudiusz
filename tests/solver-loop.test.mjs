@@ -94,3 +94,31 @@ test("other backend errors propagate", async () => {
   const b = fake([{ input: input({ sources: [BRAINLY] }), urls: [BRAINLY] }, new Error("refusal: x")]);
   await assert.rejects(solveWithBackend(b, { form, question }), /refusal/);
 });
+
+test("fast mode: an answer from knowledge is used right away, without a research round", async () => {
+  const b = fake([{ input: input({ kind: "known", sources: [] }) }]);
+  const r = await solveWithBackend(b, { form, question, fast: true });
+  assert.equal(r.answer.answer, "Canberra");
+  assert.equal(r.kind, "known");
+  assert.equal(r.verified, false);
+  assert.deepEqual(b.feedbacks, [null]);
+});
+
+test("fast mode: no rewrite round either, dashes are still cleaned up", async () => {
+  const b = fake([{ input: input({ answer: "Canberra — the capital", sources: [WIKI] }), urls: [WIKI] }]);
+  const r = await solveWithBackend(b, { form, question, fast: true });
+  assert.equal(r.answer.answer, "Canberra, the capital");
+  assert.equal(r.verified, true);
+  assert.equal(b.feedbacks.length, 1);
+});
+
+test("fast mode reaches the backend and the system prompt", async () => {
+  let opened;
+  const b = { open: (args) => ((opened = args), { next: async () => ({ input: input({ kind: "known", sources: [] }), urls: [], searches: 0 }) }) };
+  await solveWithBackend(b, { form, question, fast: true });
+  assert.equal(opened.fast, true);
+  assert.match(opened.system, /answer right away without searching/);
+  await solveWithBackend(b, { form, question });
+  assert.equal(opened.fast, false);
+  assert.match(opened.system, /still verify it with web_search/);
+});

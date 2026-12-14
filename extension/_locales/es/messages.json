@@ -119,8 +119,49 @@
   "hostError": {
     "message": "Error del asistente."
   },
+  "hostOutdated": {
+    "message": "El asistente está desactualizado. Actualízalo para obtener respuestas más rápidas."
+  },
+  "hostOutdatedManual": {
+    "message": "El asistente está desactualizado. Vuelve a ejecutar el comando de instalación (en un clon de git: git pull && npm run install-host) y recarga la extensión."
+  },
+  "updateHost": {
+    "message": "Actualizar asistente"
+  },
+  "hostUpdating": {
+    "message": "Actualizando el asistente…"
+  },
+  "hostUpdated": {
+    "message": "Asistente actualizado."
+  },
+  "hostUpdateFailed": {
+    "message": "La actualización falló:"
+  },
+  "updateAvailable": {
+    "message": "La versión $P1$ está disponible (tienes la $P2$).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "updateHint": {
+    "message": "Descarga forms-solver-extension.zip, descomprímelo sobre la carpeta de la extensión y recarga la extensión. En un clon de git: git pull && npm run build."
+  },
+  "openRelease": {
+    "message": "Abrir la página de la versión"
+  },
   "enabledHint": {
     "message": "Atajo para iniciar/detener la resolución:"
+  },
+  "fastLabel": {
+    "message": "Modo rápido (buscar solo si hay dudas)"
+  },
+  "fastHint": {
+    "message": "Responde con el conocimiento del modelo, sin ronda extra de verificación. Más rápido, algo menos fiable."
   },
   "apiKeyLabelFor": {
     "message": "Clave de API de $P$",

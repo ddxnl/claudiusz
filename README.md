@@ -14,7 +14,8 @@ Built for Chromium browsers. The helper installer knows Chrome, Chromium, Helium
 - **Answers are checked on the web**: when the model is unsure, it searches. Homework and answer sites (Brainly, Quizlet, Chegg and similar) and social media are blocked. An answer counts as verified only when one authoritative source or two independent domains back it. This is enforced in code, not only in the prompt.
 - **Several answer sources**: your own Anthropic API key, your Claude subscription through the local Claude Code CLI (no API key needed), or Google AI Studio (a Gemini API key). Web verification works with the two Anthropic sources only. Google AI Studio answers from the model's own knowledge, and every factual answer stays marked "unverified".
 - **Custom style**: add your own instructions for the answer style.
-- **Local only**: your key and logs stay in `chrome.storage.local`. There is no server of ours in between: the extension talks only to the provider you picked.
+- **Fast mode** (popup switch): the model answers from its own knowledge and searches only when unsure, with no extra verification round. A typical question takes about 2 s instead of about 10 s, but such answers are marked unverified.
+- **Local only**: your key and logs stay in `chrome.storage.local`. There is no server of ours in between: questions go only to the provider you picked. The extension also asks GitHub whether a newer release exists.
 - **Models from the API**: the popup asks the provider which models your key can use (Anthropic, Google AI Studio). Until you add a key, and for the Claude Code subscription, it shows a short built-in list.
 
 ## Ethical use
@@ -42,10 +43,12 @@ Ground rules:
 
 ## Install
 
-You need Node.js and npm.
+The easiest way: download `forms-solver-extension.zip` from the [latest release](https://github.com/ddxnl/claudiusz/releases/latest), unzip it into a folder and load that folder as shown below (skip the build). The popup tells you when a newer version is out: unzip the new file over the same folder and reload the extension.
+
+To build it yourself you need Node.js and npm.
 
 ```sh
-git clone https://github.com/DanielSzewczuk/claudiusz.git
+git clone https://github.com/ddxnl/claudiusz.git
 cd claudiusz
 npm install
 npm run build        # bundles src/ into extension/
@@ -54,7 +57,7 @@ npm run build        # bundles src/ into extension/
 Then load it in your browser:
 
 1. Open `chrome://extensions` and enable **Developer mode**.
-2. Click **Load unpacked** and select the `extension/` folder.
+2. Click **Load unpacked** and select the `extension/` folder (or the unzipped release folder).
 3. Open the extension popup and choose an answer source (see below).
 4. Open a Google Form. Questions are solved as soon as the page loads.
 
@@ -78,6 +81,7 @@ Notes:
 
 - The extension id is pinned by the `key` in `manifest.json`, so the helper registration does not depend on where the `extension/` folder lives.
 - Windows: the installer does not write the registry entry yet. Add it by hand: `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.formssolver.host` should point to the helper manifest file.
+- Updates: the popup checks for new releases on GitHub and shows "NEW" on the toolbar icon when one is out. It also checks the helper version. When it is out of date, it shows an "Update helper" button (install made with `install.sh`) or the command to run (git clone: `git pull && npm run install-host`).
 - Your plan limits apply (5-hour and weekly windows). When they run out, questions are not sent and the popup shows when the limit resets. You can switch to an API key meanwhile.
 - You run your own official Claude Code on your own computer. The terms of your Anthropic plan still apply.
 
@@ -101,7 +105,7 @@ The popup asks the provider's own API which models your key can use: `GET /v1/mo
 
 ## Security and privacy
 
-- The helper runs the CLI with only the WebSearch and WebFetch tools: no shell, no files, no MCP servers, no user settings. At most 2 runs in parallel, 3 minutes per question.
+- The helper runs the CLI with only the WebSearch and WebFetch tools: no shell, no files, no MCP servers, no user settings, in `--safe-mode` (none of your plugins, hooks or skills, so it starts faster). At most 4 runs in parallel, 3 minutes per question.
 - `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN` are removed from the CLI environment so nothing is billed to an API account by accident.
 - Domain blocking in the CLI works through the prompt, rejection of such sources during verification, and a `WebFetch` deny rule for exact hosts. Search hits from those sites never count as confirmation.
 - Question text and images are sent to the provider you picked (Anthropic through the API or the CLI, or Google AI Studio) to get an answer. Do not use the extension on forms you are not allowed to share with a third party.
