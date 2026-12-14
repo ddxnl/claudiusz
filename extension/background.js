@@ -17926,10 +17926,28 @@ function traceBackend(backend, log, now = () => Date.now()) {
 }
 
 // src/host-version.js
-var HOST_VERSION = 2;
+var HOST_VERSION = 3;
 function hostVersionState(reported, expected = HOST_VERSION) {
   return typeof reported === "number" && reported >= expected ? "ok" : "outdated";
 }
+
+// src/version.js
+function parseVersion(text) {
+  const m = /^v?(\d+)\.(\d+)\.(\d+)$/.exec(String(text ?? "").trim());
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+}
+function compareVersions(a, b) {
+  const pa = parseVersion(a);
+  const pb = parseVersion(b);
+  if (!pa || !pb) return (pa ? 1 : 0) - (pb ? 1 : 0);
+  for (let i = 0; i < 3; i++) if (pa[i] !== pb[i]) return pa[i] - pb[i];
+  return 0;
+}
+
+// src/release.js
+var REPO = "ddxnl/claudiusz";
+var RELEASES_PAGE = `https://github.com/${REPO}/releases`;
+var LATEST_RELEASE_API = `https://api.github.com/repos/${REPO}/releases/latest`;
 
 // src/background.js
 var MAX_PARALLEL = 6;
@@ -17943,14 +17961,60 @@ var tracer = createTracer({
 var inFlight = /* @__PURE__ */ new Map();
 var running = 0;
 var queue = [];
-function showHostState(r) {
-  const outdated = r?.ok && hostVersionState(r.version) === "outdated";
-  chrome.action.setBadgeText({ text: outdated ? "!" : "" }).catch(() => {
+var badge = { hostOutdated: false, updateAvailable: false };
+function refreshBadge() {
+  const [text, color] = badge.hostOutdated ? ["!", "#d93025"] : badge.updateAvailable ? ["NEW", "#1a73e8"] : ["", "#000"];
+  chrome.action.setBadgeText({ text }).catch(() => {
   });
-  if (outdated) chrome.action.setBadgeBackgroundColor({ color: "#d93025" }).catch(() => {
+  if (text) chrome.action.setBadgeBackgroundColor({ color }).catch(() => {
   });
-  return outdated;
 }
+function showHostState(r) {
+  badge.hostOutdated = Boolean(r?.ok && hostVersionState(r.version) === "outdated");
+  refreshBadge();
+  return badge.hostOutdated;
+}
+var UPDATE_KEY = "updateInfo";
+var UPDATE_CHECK_MS = 6 * 60 * 6e4;
+var currentVersion = () => chrome.runtime.getManifest().version;
+function updateState(info) {
+  const current = currentVersion();
+  const latest = info?.latest ?? null;
+  return { current, latest, url: info?.url ?? RELEASES_PAGE, available: Boolean(latest) && compareVersions(latest, current) > 0 };
+}
+var updateCheck = null;
+async function checkForUpdate(force = false) {
+  const stored = (await chrome.storage.local.get(UPDATE_KEY))[UPDATE_KEY] ?? null;
+  if (stored && Date.now() - stored.checkedAt < (force ? 5 * 6e4 : UPDATE_CHECK_MS)) return updateState(stored);
+  updateCheck ??= (async () => {
+    let info = stored;
+    try {
+      const res = await fetch(LATEST_RELEASE_API, { headers: { Accept: "application/vnd.github+json" } });
+      if (res.ok) {
+        const release = await res.json();
+        info = { latest: String(release.tag_name ?? "").replace(/^v/, ""), url: release.html_url ?? RELEASES_PAGE, checkedAt: Date.now() };
+      } else {
+        info = { ...stored, checkedAt: Date.now() };
+      }
+      await chrome.storage.local.set({ [UPDATE_KEY]: info });
+    } catch (err) {
+      console.warn("[forms-solver] update check failed", err);
+    }
+    return info;
+  })().finally(() => updateCheck = null);
+  const state = updateState(await updateCheck);
+  badge.updateAvailable = state.available;
+  refreshBadge();
+  return state;
+}
+chrome.storage.local.get(UPDATE_KEY).then((s) => {
+  badge.updateAvailable = updateState(s[UPDATE_KEY]).available;
+  refreshBadge();
+});
+chrome.runtime.onStartup.addListener(() => checkForUpdate().catch(() => {
+}));
+chrome.runtime.onInstalled.addListener(() => checkForUpdate(true).catch(() => {
+}));
 async function hostStatus() {
   const r = await host.status();
   showHostState(r);
@@ -18017,6 +18081,8 @@ async function solve({ formId, form, question }, sender) {
   const subscription = cfg.backend === "subscription";
   if (!subscription && !cfg.apiKey) return log("rejected", { reason: "no-api-key" }), { ok: false, error: "no-api-key" };
   if (subscription) checkHostOnce();
+  checkForUpdate().catch(() => {
+  });
   const pausedUntil = subscription ? limitGate.activeUntil() : 0;
   if (pausedUntil) return log("rejected", { reason: "limit", until: new Date(pausedUntil).toISOString() }), { ok: false, error: "limit", resetsAt: pausedUntil };
   const key = cacheKey(formId, question, cfg.model, cfg.customPrompt, cfg.backend, cfg.fast);
@@ -18066,6 +18132,10 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         limitUntil: limitGate.activeUntil()
       })
     ).catch((err) => sendResponse({ ok: false, error: err?.code ?? "cli-error", message: String(err?.message ?? err), limitUntil: limitGate.activeUntil() }));
+    return true;
+  }
+  if (msg?.type === "update-status") {
+    checkForUpdate(msg.force === true).then((state) => sendResponse({ ok: true, ...state })).catch(() => sendResponse({ ok: false, current: currentVersion() }));
     return true;
   }
   if (msg?.type === "host-update") {

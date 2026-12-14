@@ -42,10 +42,12 @@ Ground rules:
 
 ## Install
 
-You need Node.js and npm.
+The easiest way: download `forms-solver-extension.zip` from the [latest release](https://github.com/ddxnl/claudiusz/releases/latest), unzip it into a folder and load that folder as shown below (skip the build). The popup tells you when a newer version is out: unzip the new file over the same folder and reload the extension.
+
+To build it yourself you need Node.js and npm.
 
 ```sh
-git clone https://github.com/DanielSzewczuk/claudiusz.git
+git clone https://github.com/ddxnl/claudiusz.git
 cd claudiusz
 npm install
 npm run build        # bundles src/ into extension/
@@ -54,7 +56,7 @@ npm run build        # bundles src/ into extension/
 Then load it in your browser:
 
 1. Open `chrome://extensions` and enable **Developer mode**.
-2. Click **Load unpacked** and select the `extension/` folder.
+2. Click **Load unpacked** and select the `extension/` folder (or the unzipped release folder).
 3. Open the extension popup and choose an answer source (see below).
 4. Open a Google Form. Questions are solved as soon as the page loads.
 
@@ -78,7 +80,7 @@ Notes:
 
 - The extension id is pinned by the `key` in `manifest.json`, so the helper registration does not depend on where the `extension/` folder lives.
 - Windows: the installer does not write the registry entry yet. Add it by hand: `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.formssolver.host` should point to the helper manifest file.
-- Updates: the popup checks the helper version. When it is out of date, it shows an "Update helper" button (install made with `install.sh`) or the command to run (git clone: `git pull && npm run install-host`).
+- Updates: the popup checks for new releases on GitHub and shows "NEW" on the toolbar icon when one is out. It also checks the helper version. When it is out of date, it shows an "Update helper" button (install made with `install.sh`) or the command to run (git clone: `git pull && npm run install-host`).
 - Your plan limits apply (5-hour and weekly windows). When they run out, questions are not sent and the popup shows when the limit resets. You can switch to an API key meanwhile.
 - You run your own official Claude Code on your own computer. The terms of your Anthropic plan still apply.
 

@@ -132,6 +132,23 @@
   "hostUpdateFailed": {
     "message": "Update failed:"
   },
+  "updateAvailable": {
+    "message": "Version $P1$ is available (you have $P2$).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "updateHint": {
+    "message": "Download forms-solver-extension.zip, unzip it over your extension folder and reload the extension. In a git clone: git pull && npm run build."
+  },
+  "openRelease": {
+    "message": "Open the release page"
+  },
   "enabledHint": {
     "message": "Shortcut to start/stop solving:"
   },

@@ -6,6 +6,8 @@ import { cacheKey } from "./cache-key.js";
 import { createHostClient, createLimitGate } from "./host-client.js";
 import { createTracer, traceBackend, TRACE_KEY } from "./trace.js";
 import { HOST_VERSION, hostVersionState } from "./host-version.js";
+import { compareVersions } from "./version.js";
+import { LATEST_RELEASE_API, RELEASES_PAGE } from "./release.js";
 
 const MAX_PARALLEL = 6;
 const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/gif", "image/webp"]);
@@ -21,13 +23,64 @@ const inFlight = new Map(); // cacheKey -> Promise
 let running = 0;
 const queue = [];
 
-// Marks the toolbar icon when the installed helper is older than this extension expects.
-function showHostState(r) {
-  const outdated = r?.ok && hostVersionState(r.version) === "outdated";
-  chrome.action.setBadgeText({ text: outdated ? "!" : "" }).catch(() => {});
-  if (outdated) chrome.action.setBadgeBackgroundColor({ color: "#d93025" }).catch(() => {});
-  return outdated;
+// Toolbar badge: "!" when the installed helper is out of date (more urgent), "NEW" when a newer release exists.
+const badge = { hostOutdated: false, updateAvailable: false };
+function refreshBadge() {
+  const [text, color] = badge.hostOutdated ? ["!", "#d93025"] : badge.updateAvailable ? ["NEW", "#1a73e8"] : ["", "#000"];
+  chrome.action.setBadgeText({ text }).catch(() => {});
+  if (text) chrome.action.setBadgeBackgroundColor({ color }).catch(() => {});
 }
+
+function showHostState(r) {
+  badge.hostOutdated = Boolean(r?.ok && hostVersionState(r.version) === "outdated");
+  refreshBadge();
+  return badge.hostOutdated;
+}
+
+// New release check against GitHub, at most every 6 hours (every 5 minutes while the popup is opened).
+const UPDATE_KEY = "updateInfo";
+const UPDATE_CHECK_MS = 6 * 60 * 60_000;
+const currentVersion = () => chrome.runtime.getManifest().version;
+
+function updateState(info) {
+  const current = currentVersion();
+  const latest = info?.latest ?? null;
+  return { current, latest, url: info?.url ?? RELEASES_PAGE, available: Boolean(latest) && compareVersions(latest, current) > 0 };
+}
+
+let updateCheck = null;
+async function checkForUpdate(force = false) {
+  const stored = (await chrome.storage.local.get(UPDATE_KEY))[UPDATE_KEY] ?? null;
+  // Even a forced check (popup opened) waits 5 minutes: GitHub allows 60 unauthenticated calls per hour.
+  if (stored && Date.now() - stored.checkedAt < (force ? 5 * 60_000 : UPDATE_CHECK_MS)) return updateState(stored);
+  updateCheck ??= (async () => {
+    let info = stored;
+    try {
+      const res = await fetch(LATEST_RELEASE_API, { headers: { Accept: "application/vnd.github+json" } });
+      if (res.ok) {
+        const release = await res.json();
+        info = { latest: String(release.tag_name ?? "").replace(/^v/, ""), url: release.html_url ?? RELEASES_PAGE, checkedAt: Date.now() };
+      } else {
+        info = { ...stored, checkedAt: Date.now() }; // no release yet or rate limited: try again later
+      }
+      await chrome.storage.local.set({ [UPDATE_KEY]: info });
+    } catch (err) {
+      console.warn("[forms-solver] update check failed", err);
+    }
+    return info;
+  })().finally(() => (updateCheck = null));
+  const state = updateState(await updateCheck);
+  badge.updateAvailable = state.available;
+  refreshBadge();
+  return state;
+}
+
+chrome.storage.local.get(UPDATE_KEY).then((s) => {
+  badge.updateAvailable = updateState(s[UPDATE_KEY]).available;
+  refreshBadge();
+});
+chrome.runtime.onStartup.addListener(() => checkForUpdate().catch(() => {}));
+chrome.runtime.onInstalled.addListener(() => checkForUpdate(true).catch(() => {}));
 
 async function hostStatus() {
   const r = await host.status();
@@ -102,6 +155,7 @@ async function solve({ formId, form, question }, sender) {
   const subscription = cfg.backend === "subscription";
   if (!subscription && !cfg.apiKey) return (log("rejected", { reason: "no-api-key" }), { ok: false, error: "no-api-key" });
   if (subscription) checkHostOnce();
+  checkForUpdate().catch(() => {});
   const pausedUntil = subscription ? limitGate.activeUntil() : 0;
   if (pausedUntil) return (log("rejected", { reason: "limit", until: new Date(pausedUntil).toISOString() }), { ok: false, error: "limit", resetsAt: pausedUntil });
 
@@ -160,6 +214,12 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         })
       )
       .catch((err) => sendResponse({ ok: false, error: err?.code ?? "cli-error", message: String(err?.message ?? err), limitUntil: limitGate.activeUntil() }));
+    return true;
+  }
+  if (msg?.type === "update-status") {
+    checkForUpdate(msg.force === true)
+      .then((state) => sendResponse({ ok: true, ...state }))
+      .catch(() => sendResponse({ ok: false, current: currentVersion() }));
     return true;
   }
   if (msg?.type === "host-update") {

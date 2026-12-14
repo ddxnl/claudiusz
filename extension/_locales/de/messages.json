@@ -132,6 +132,23 @@
   "hostUpdateFailed": {
     "message": "Aktualisierung fehlgeschlagen:"
   },
+  "updateAvailable": {
+    "message": "Version $P1$ ist verfügbar (installiert: $P2$).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "updateHint": {
+    "message": "Lade forms-solver-extension.zip herunter, entpacke es in deinen Erweiterungsordner (Dateien überschreiben) und lade die Erweiterung neu. In einem Git-Klon: git pull && npm run build."
+  },
+  "openRelease": {
+    "message": "Release-Seite öffnen"
+  },
   "enabledHint": {
     "message": "Tastenkürzel zum Starten/Stoppen des Lösens:"
   },

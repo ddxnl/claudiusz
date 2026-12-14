@@ -35,12 +35,15 @@ Zasady:
 - Za sposób użycia tego oprogramowania odpowiadasz Ty. Autorzy nie popierają użycia łamiącego zasady szkoły lub właściciela formularza. Oprogramowanie jest udostępnione w stanie „takim, jakie jest” (patrz [Licencja](#licencja)).
 
 ## Instalacja
+Najprościej: pobierz `forms-solver-extension.zip` z [najnowszego wydania](https://github.com/ddxnl/claudiusz/releases/latest), rozpakuj do folderu i wczytaj ten folder jak niżej (bez budowania). Popup powie, gdy wyjdzie nowa wersja: rozpakuj nowy plik do tego samego folderu i przeładuj rozszerzenie.
+
+Budowanie samemu (potrzebny Node.js i npm):
 ```
 npm install
 npm run osv     # sprawdza wszystkie paczki w osv.dev
 npm run build   # src/ -> extension/
 ```
-W Chrome otwórz `chrome://extensions`, włącz tryb dewelopera, kliknij „Załaduj rozpakowane” i wskaż folder `extension/`. Potem w popupie rozszerzenia wybierz źródło odpowiedzi: wklej klucz Anthropic API („Klucz API”) albo użyj subskrypcji („Subskrypcja”, patrz niżej).
+W Chrome otwórz `chrome://extensions`, włącz tryb dewelopera, kliknij „Załaduj rozpakowane” i wskaż folder `extension/` (albo rozpakowany folder z wydania). Potem w popupie rozszerzenia wybierz źródło odpowiedzi: wklej klucz Anthropic API („Klucz API”) albo użyj subskrypcji („Subskrypcja”, patrz niżej).
 
 ## Tryb „Subskrypcja” (bez klucza API)
 Odpowiedzi mogą przychodzić z Twojej subskrypcji Claude zamiast z płatnego API. Rozszerzenie nie dotyka tokenów logowania: przez Chrome Native Messaging rozmawia z małym lokalnym pomocnikiem (`host/`), który uruchamia oficjalne `claude -p` na Twoim koncie. Wyszukiwanie i weryfikacja źródeł działają tak samo jak w trybie API.
@@ -54,7 +57,7 @@ Uwagi:
 - Windows: instalator nie zapisuje jeszcze wpisu w rejestrze. Trzeba go dodać ręcznie: `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.formssolver.host` wskazuje plik manifestu pomocnika.
 - Obowiązują limity Twojego planu (okno 5-godzinne i tygodniowe). Po ich wyczerpaniu pytania nie są wysyłane, a popup pokazuje, kiedy limit się odnowi. Możesz wtedy przełączyć się na klucz API.
 - Pomocnik uruchamia CLI tylko z narzędziami WebSearch i WebFetch, bez powłoki, plików, serwerów MCP i ustawień użytkownika, w trybie `--safe-mode` (bez Twoich wtyczek, hooków i skilli, więc startuje szybciej), z maksymalnie 4 równoległymi uruchomieniami i limitem 3 minut na pytanie. Zmienne `ANTHROPIC_API_KEY` i `ANTHROPIC_AUTH_TOKEN` są usuwane ze środowiska CLI, żeby nic nie szło na rachunek API.
-- Aktualizacje: popup sprawdza wersję pomocnika. Gdy jest nieaktualny, pokazuje przycisk „Zaktualizuj pomocnika” (instalacja przez `install.sh`) albo polecenie do uruchomienia (klon gita: `git pull && npm run install-host`).
+- Aktualizacje: popup sprawdza nowe wydania na GitHubie i pokazuje „NEW” na ikonie rozszerzenia, gdy jest nowsza wersja. Sprawdza też wersję pomocnika. Gdy jest nieaktualny, pokazuje przycisk „Zaktualizuj pomocnika” (instalacja przez `install.sh`) albo polecenie do uruchomienia (klon gita: `git pull && npm run install-host`).
 - Używasz własnego, oficjalnego Claude Code na własnym komputerze. Warunki Twojego planu Anthropic nadal obowiązują.
 - Blokada domen (Brainly itd.) w CLI działa przez prompt, odrzucanie takich źródeł przy weryfikacji i regułę odmowy `WebFetch` dla dokładnych hostów. Wyniki wyszukiwania z takich stron nie liczą się jako potwierdzenie.
 

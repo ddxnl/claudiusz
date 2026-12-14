@@ -1,0 +1,44 @@
+# Publishes a GitHub release when a version tag is pushed (see CLAUDE.md, "Releases").
+# Assets keep fixed names so https://github.com/<repo>/releases/latest/download/<name> always points to the newest one.
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+      - run: npm ci
+      - name: Tag matches package.json and manifest.json
+        run: |
+          node -e '
+            const fs = require("fs");
+            const tag = process.env.GITHUB_REF_NAME.replace(/^v/, "");
+            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8")).version;
+            const man = JSON.parse(fs.readFileSync("extension/manifest.json", "utf8")).version;
+            if (tag !== pkg || tag !== man) { console.error(`tag ${tag}, package.json ${pkg}, manifest ${man}: run npm run bump`); process.exit(1); }
+          '
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Built files in extension/ are committed and up to date
+        run: git diff --exit-code -- extension/
+      - run: npm test
+      - name: Package
+        run: |
+          mkdir dist
+          (cd extension && zip -qr ../dist/forms-solver-extension.zip .)
+          git archive --format=tar.gz --prefix=forms-solver/ -o dist/forms-solver.tar.gz HEAD
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/forms-solver-extension.zip dist/forms-solver.tar.gz --title "Forms Solver $GITHUB_REF_NAME" --generate-notes --verify-tag

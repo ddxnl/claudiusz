@@ -20,6 +20,8 @@
     #hostHint { margin-top: 4px; color: var(--muted); font-size: 12px; }
     #hostHint code { font: 11px ui-monospace, monospace; }
     [hidden] { display: none; }
+    #updateBox { margin: 0 0 8px; padding: 8px; border: 1px solid #1a73e8; border-radius: 6px; }
+    #updateHint, #version { color: var(--muted); font-size: 12px; margin: 4px 0; }
     #enabledHint, #fastHint { margin: 2px 0 0 24px; color: var(--muted); font-size: 12px; }
     #status { margin-top: 8px; min-height: 1.2em; color: var(--muted); font-size: 12px; }
     kbd { font: 11px ui-monospace, monospace; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
@@ -27,6 +29,11 @@
 </head>
 <body>
   <h1>Forms Solver</h1>
+  <div id="updateBox" hidden>
+    <div id="updateText"></div>
+    <div id="updateHint" data-i18n="updateHint"></div>
+    <button id="openRelease" data-i18n="openRelease">Open the release page</button>
+  </div>
   <label for="backend" data-i18n="backendLabel">Answer source</label>
   <select id="backend">
     <option value="api" data-i18n="optApi">API key</option>
@@ -64,6 +71,7 @@
   <div id="fastHint" data-i18n="fastHint">Answers from the model's knowledge, no extra verification round. Faster, slightly less reliable.</div>
   <button id="clear" data-i18n="clearCache">Clear answer cache</button>
   <div id="status"></div>
+  <div id="version"></div>
   <script src="popup.js"></script>
 </body>
 </html>

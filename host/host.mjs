@@ -9,14 +9,15 @@ import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildCliArgs, cliInput, parseCliEvents, parseJsonLines } from "../src/cli.js";
 import { HOST_VERSION } from "../src/host-version.js";
+import { latestAssetUrl, SOURCE_ASSET } from "../src/release.js";
 
 export const MAX_PARALLEL = 4;
 export const RUN_TIMEOUT_MS = Number(process.env.HOST_TIMEOUT_MS) || 3 * 60_000;
 const MAX_MESSAGE_BYTES = 8 * 1024 * 1024; // requests carry base64 images
 const UPDATE_TIMEOUT_MS = 2 * 60_000;
 
-// Same source as scripts/install.sh: the latest main branch.
-export const UPDATE_URL = "https://codeload.github.com/DanielSzewczuk/claudiusz/tar.gz/main";
+// Same source as scripts/install.sh: the project archive of the latest GitHub release.
+export const UPDATE_URL = latestAssetUrl(SOURCE_ASSET);
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 /** Only a copy made by install.sh updates itself; a git clone is updated with git pull. */

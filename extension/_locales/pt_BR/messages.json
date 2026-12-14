@@ -132,6 +132,23 @@
   "hostUpdateFailed": {
     "message": "Falha na atualização:"
   },
+  "updateAvailable": {
+    "message": "A versão $P1$ está disponível (você tem a $P2$).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "updateHint": {
+    "message": "Baixe forms-solver-extension.zip, descompacte sobre a pasta da extensão e recarregue a extensão. Em um clone git: git pull && npm run build."
+  },
+  "openRelease": {
+    "message": "Abrir a página da versão"
+  },
   "enabledHint": {
     "message": "Atalho para iniciar/parar a resolução:"
   },

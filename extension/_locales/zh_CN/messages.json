@@ -132,6 +132,23 @@
   "hostUpdateFailed": {
     "message": "更新失败："
   },
+  "updateAvailable": {
+    "message": "有新版本 $P1$ 可用（当前为 $P2$）。",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "updateHint": {
+    "message": "下载 forms-solver-extension.zip，解压覆盖到扩展文件夹，然后重新加载扩展。如果是 git 克隆：git pull && npm run build。"
+  },
+  "openRelease": {
+    "message": "打开发布页面"
+  },
   "enabledHint": {
     "message": "开始/停止解答的快捷键："
   },

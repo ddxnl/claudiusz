@@ -15,6 +15,19 @@ chrome.storage.local.get(["apiKey", "model", "effort", "enabled", "customPrompt"
   $("fast").checked = s.fast ?? false;
 });
 
+$("version").textContent = `v${chrome.runtime.getManifest().version}`;
+let releaseUrl = "";
+chrome.runtime
+  .sendMessage({ type: "update-status", force: true })
+  .then((r) => {
+    if (!r?.ok || !r.available) return;
+    releaseUrl = r.url;
+    $("updateText").textContent = t("updateAvailable", r.latest, r.current);
+    $("updateBox").hidden = false;
+  })
+  .catch(() => {});
+$("openRelease").addEventListener("click", () => chrome.tabs.create({ url: releaseUrl }));
+
 function showBackend() {
   const subscription = $("backend").value === "subscription";
   $("apiBox").hidden = subscription;
