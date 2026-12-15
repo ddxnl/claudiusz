@@ -18210,6 +18210,26 @@ function keyPatch(stored, provider, key) {
   return { providerKeys };
 }
 
+// src/pending.js
+function createPendingTracker(onChange) {
+  const counts = /* @__PURE__ */ new Map();
+  function bump(tabId, by) {
+    const next = Math.max((counts.get(tabId) ?? 0) + by, 0);
+    if (next) counts.set(tabId, next);
+    else counts.delete(tabId);
+    onChange(tabId, next);
+  }
+  return {
+    count: (tabId) => counts.get(tabId) ?? 0,
+    /** Counts the tab as waiting until `promise` settles, then passes its outcome on unchanged. Without a tab id it does nothing. */
+    track(tabId, promise) {
+      if (tabId == null) return promise;
+      bump(tabId, 1);
+      return promise.finally(() => bump(tabId, -1));
+    }
+  };
+}
+
 // src/background.js
 var MAX_PARALLEL = 6;
 var IMAGE_TYPES = /* @__PURE__ */ new Set(["image/jpeg", "image/png", "image/gif", "image/webp"]);
@@ -18227,13 +18247,42 @@ var inFlight = /* @__PURE__ */ new Map();
 var running = 0;
 var queue = [];
 var badge = { hostOutdated: false, updateAvailable: false };
+var globalBadge = () => badge.hostOutdated ? ["!", "#d93025"] : badge.updateAvailable ? ["NEW", "#1a73e8"] : ["", "#000"];
 function refreshBadge() {
-  const [text, color] = badge.hostOutdated ? ["!", "#d93025"] : badge.updateAvailable ? ["NEW", "#1a73e8"] : ["", "#000"];
+  const [text, color] = globalBadge();
   chrome.action.setBadgeText({ text }).catch(() => {
   });
-  if (text) chrome.action.setBadgeBackgroundColor({ color }).catch(() => {
+  if (!text) return;
+  chrome.action.setBadgeBackgroundColor({ color }).catch(() => {
+  });
+  for (const tabId of tinted) if (!pendingAnswers.count(tabId)) chrome.action.setBadgeBackgroundColor({ tabId, color }).catch(() => {
   });
 }
+var PENDING_COLOR = "#f9ab00";
+var tinted = /* @__PURE__ */ new Set();
+chrome.tabs.onRemoved.addListener((tabId) => tinted.delete(tabId));
+function showPending(tabId, count) {
+  const ignore = () => {
+  };
+  if (count > 0) {
+    tinted.add(tabId);
+    chrome.action.setBadgeText({ tabId, text: String(count) }).catch(ignore);
+    chrome.action.setBadgeBackgroundColor({ tabId, color: PENDING_COLOR }).catch(ignore);
+    chrome.action.setTitle({ tabId, title: chrome.i18n.getMessage("pendingTitle", String(count)) }).catch(ignore);
+    return;
+  }
+  chrome.action.setBadgeText({ tabId, text: null }).catch(ignore);
+  if (tinted.has(tabId)) chrome.action.setBadgeBackgroundColor({ tabId, color: globalBadge()[1] }).catch(ignore);
+  chrome.action.setTitle({ tabId, title: chrome.runtime.getManifest().action.default_title }).catch(ignore);
+}
+var pendingAnswers = createPendingTracker(showPending);
+chrome.tabs.query({}).then(
+  (tabs) => tabs.forEach((t) => {
+    tinted.add(t.id);
+    showPending(t.id, pendingAnswers.count(t.id));
+  })
+).catch(() => {
+});
 function showHostState(r) {
   badge.hostOutdated = Boolean(r?.ok && hostVersionState(r.version) === "outdated");
   refreshBadge();
@@ -18367,7 +18416,8 @@ async function solve({ formId, form, question }, sender) {
   const key = cacheKey(formId, question, cfg.model, cfg.customPrompt, cfg.backend, cfg.fast);
   const cached = (await chrome.storage.session.get(key))[key];
   if (cached) return log("cache-hit", {}), { ok: true, result: cached };
-  if (inFlight.has(key)) return log("deduplicated", {}), inFlight.get(key);
+  const tabId = sender?.tab?.id;
+  if (inFlight.has(key)) return log("deduplicated", {}), pendingAnswers.track(tabId, inFlight.get(key));
   const queuedAt = Date.now();
   log("queued", { running, waiting: queue.length });
   const job = withSlot(async () => {
@@ -18391,7 +18441,7 @@ async function solve({ formId, form, question }, sender) {
     return { ok: false, error: err?.status === 401 || err?.status === 403 ? "bad-api-key" : String(err?.message ?? err) };
   }).finally(() => inFlight.delete(key));
   inFlight.set(key, job);
-  return job;
+  return pendingAnswers.track(tabId, job);
 }
 async function modelsReply(error = null) {
   const cfg = await settings();

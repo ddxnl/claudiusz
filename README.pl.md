@@ -7,6 +7,7 @@ Rozszerzenie Chrome (MV3), które rozwiązuje pytania w Google Forms przy pomocy
 - **Pole tekstowe / data / czas**: kliknięcie w pole wpisuje odpowiedź.
 - **Radio / checkbox / lista / skala / siatka**: najechanie kursorem na poprawną opcję ją zaznacza (błędne są ignorowane, nic nie jest odznaczane).
 - Wszystkie pytania są rozwiązywane w tle od razu po otwarciu formularza. Na stronie nie ma żadnego UI.
+- Wskaźnik postępu: dopóki odpowiedzi są jeszcze przygotowywane, ikona rozszerzenia w tej karcie pokazuje bursztynową liczbę (ile zostało; po najechaniu pojawia się podpowiedź). Znika, gdy wszystkie odpowiedzi są gotowe, więc pole, które jeszcze nic nie robi, po prostu nie ma jeszcze odpowiedzi.
 - Obrazki z pytań i opcji trafiają do modelu.
 - Model sprawdza odpowiedzi w sieci. Jeśli czegoś nie wie, od razu szuka. Strony typu Brainly, ściągi i social media są zablokowane. Odpowiedź uznaje się za potwierdzoną, gdy wspiera ją 1 źródło autorytatywne albo 2 niezależne domeny (sprawdza to kod, nie tylko prompt).
 - **Tryb szybki** (przełącznik w popupie): model odpowiada z własnej wiedzy, a szuka w sieci tylko wtedy, gdy nie jest pewny. Nie ma dodatkowej rundy weryfikacji. Typowe pytanie trwa ok. 2 s zamiast ok. 10 s, ale takie odpowiedzi są oznaczane jako niezweryfikowane.

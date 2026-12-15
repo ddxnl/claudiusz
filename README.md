@@ -10,6 +10,7 @@ Built for Chromium browsers. The helper installer knows Chrome, Chromium, Helium
 
 - **All common question types**: short and long text, date, time, multiple choice, checkboxes, dropdowns, linear scales and grids.
 - **Quiet by design**: no UI is injected into the form. A text field is filled when you click it. A choice is selected when you hover the correct option. Wrong options are ignored and nothing is ever deselected.
+- **Progress indicator**: while answers are still being prepared, the toolbar icon of that tab shows an amber number (how many are left; hover it for a tooltip). It disappears when all answers are ready, so a field that does nothing yet is just not answered yet.
 - **Images included**: pictures in questions and options are sent to the model.
 - **Answers are checked on the web**: when the model is unsure, it searches. Homework and answer sites (Brainly, Quizlet, Chegg and similar) and social media are blocked. An answer counts as verified only when one authoritative source or two independent domains back it. This is enforced in code, not only in the prompt.
 - **Several answer sources**: your own Anthropic API key, your Claude subscription through the local Claude Code CLI (no API key needed), or Google AI Studio (a Gemini API key). Web verification works with the two Anthropic sources only. Google AI Studio answers from the model's own knowledge, and every factual answer stays marked "unverified".

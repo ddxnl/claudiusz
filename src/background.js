@@ -12,6 +12,7 @@ import { PROVIDERS, pickProvider, originPattern } from "./providers.js";
 import { createModelStore, pickModel, DEFAULT_MODELS } from "./models.js";
 import { openaiBackend } from "./openai-backend.js";
 import { keyFor, keyPatch } from "./provider-keys.js";
+import { createPendingTracker } from "./pending.js";
 
 const MAX_PARALLEL = 6;
 const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/gif", "image/webp"]);
@@ -35,11 +36,47 @@ const queue = [];
 
 // Toolbar badge: "!" when the installed helper is out of date (more urgent), "NEW" when a newer release exists.
 const badge = { hostOutdated: false, updateAvailable: false };
+const globalBadge = () => (badge.hostOutdated ? ["!", "#d93025"] : badge.updateAvailable ? ["NEW", "#1a73e8"] : ["", "#000"]);
 function refreshBadge() {
-  const [text, color] = badge.hostOutdated ? ["!", "#d93025"] : badge.updateAvailable ? ["NEW", "#1a73e8"] : ["", "#000"];
+  const [text, color] = globalBadge();
   chrome.action.setBadgeText({ text }).catch(() => {});
-  if (text) chrome.action.setBadgeBackgroundColor({ color }).catch(() => {});
+  if (!text) return;
+  chrome.action.setBadgeBackgroundColor({ color }).catch(() => {});
+  // A colour set for one tab cannot be removed again, only replaced: keep the tabs that had the counter in step.
+  for (const tabId of tinted) if (!pendingAnswers.count(tabId)) chrome.action.setBadgeBackgroundColor({ tabId, color }).catch(() => {});
 }
+
+// While a tab still waits for answers its icon shows an amber number (how many are left), which beats the badge above
+// on that tab only. The form page itself stays free of UI.
+const PENDING_COLOR = "#f9ab00";
+const tinted = new Set(); // tabs whose badge colour was set for the counter
+chrome.tabs.onRemoved.addListener((tabId) => tinted.delete(tabId));
+function showPending(tabId, count) {
+  const ignore = () => {};
+  if (count > 0) {
+    tinted.add(tabId);
+    chrome.action.setBadgeText({ tabId, text: String(count) }).catch(ignore);
+    chrome.action.setBadgeBackgroundColor({ tabId, color: PENDING_COLOR }).catch(ignore);
+    chrome.action.setTitle({ tabId, title: chrome.i18n.getMessage("pendingTitle", String(count)) }).catch(ignore);
+    return;
+  }
+  // Done: this tab goes back to the badge every tab shows (or none).
+  chrome.action.setBadgeText({ tabId, text: null }).catch(ignore);
+  if (tinted.has(tabId)) chrome.action.setBadgeBackgroundColor({ tabId, color: globalBadge()[1] }).catch(ignore);
+  chrome.action.setTitle({ tabId, title: chrome.runtime.getManifest().action.default_title }).catch(ignore);
+}
+
+const pendingAnswers = createPendingTracker(showPending);
+// A restarted service worker has forgotten the answers it was preparing: no tab may keep a stale number or colour.
+chrome.tabs
+  .query({})
+  .then((tabs) =>
+    tabs.forEach((t) => {
+      tinted.add(t.id);
+      showPending(t.id, pendingAnswers.count(t.id));
+    })
+  )
+  .catch(() => {});
 
 function showHostState(r) {
   badge.hostOutdated = Boolean(r?.ok && hostVersionState(r.version) === "outdated");
@@ -191,7 +228,8 @@ async function solve({ formId, form, question }, sender) {
   const key = cacheKey(formId, question, cfg.model, cfg.customPrompt, cfg.backend, cfg.fast);
   const cached = (await chrome.storage.session.get(key))[key];
   if (cached) return (log("cache-hit", {}), { ok: true, result: cached });
-  if (inFlight.has(key)) return (log("deduplicated", {}), inFlight.get(key));
+  const tabId = sender?.tab?.id;
+  if (inFlight.has(key)) return (log("deduplicated", {}), pendingAnswers.track(tabId, inFlight.get(key)));
 
   const queuedAt = Date.now();
   log("queued", { running, waiting: queue.length });
@@ -222,7 +260,7 @@ async function solve({ formId, form, question }, sender) {
     })
     .finally(() => inFlight.delete(key));
   inFlight.set(key, job);
-  return job;
+  return pendingAnswers.track(tabId, job);
 }
 
 // What the popup needs: providers, the selected one with its key, and the models to show for it.

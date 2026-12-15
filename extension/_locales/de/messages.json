@@ -208,5 +208,13 @@
         "content": "$1"
       }
     }
+  },
+  "pendingTitle": {
+    "message": "Forms Solver: Antworten werden noch vorbereitet ($N$)",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
   }
 }
