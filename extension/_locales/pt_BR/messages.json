@@ -200,5 +200,13 @@
         "content": "$1"
       }
     }
+  },
+  "workerUnreachable": {
+    "message": "Não foi possível acessar o processo em segundo plano da extensão ($E$). Abra chrome://extensions, recarregue o Forms Solver e abra este popup novamente.",
+    "placeholders": {
+      "e": {
+        "content": "$1"
+      }
+    }
   }
 }

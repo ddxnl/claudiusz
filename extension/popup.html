@@ -24,6 +24,7 @@
     #allowAccess { margin-top: 6px; }
     [hidden] { display: none; }
     #updateBox { margin: 0 0 8px; padding: 8px; border: 1px solid #1a73e8; border-radius: 6px; }
+    #workerError { margin: 0 0 8px; padding: 8px; border: 1px solid #d93025; border-radius: 6px; font-size: 12px; }
     #updateHint, #version { color: var(--muted); font-size: 12px; margin: 4px 0; }
     #enabledHint, #fastHint { margin: 2px 0 0 24px; color: var(--muted); font-size: 12px; }
     #status { margin-top: 8px; min-height: 1.2em; color: var(--muted); font-size: 12px; }
@@ -32,6 +33,7 @@
 </head>
 <body>
   <h1>Forms Solver</h1>
+  <div id="workerError" hidden></div>
   <div id="updateBox" hidden>
     <div id="updateText"></div>
     <div id="updateHint" data-i18n="updateHint"></div>

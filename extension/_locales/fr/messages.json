@@ -200,5 +200,13 @@
         "content": "$1"
       }
     }
+  },
+  "workerUnreachable": {
+    "message": "Impossible de joindre le processus d'arrière-plan de l'extension ($E$). Ouvrez chrome://extensions, rechargez Forms Solver et rouvrez cette fenêtre.",
+    "placeholders": {
+      "e": {
+        "content": "$1"
+      }
+    }
   }
 }

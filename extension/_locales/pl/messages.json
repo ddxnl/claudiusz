@@ -200,5 +200,13 @@
         "content": "$1"
       }
     }
+  },
+  "workerUnreachable": {
+    "message": "Nie można połączyć się z procesem rozszerzenia działającym w tle ($E$). Otwórz chrome://extensions, przeładuj Forms Solver i otwórz ten popup ponownie.",
+    "placeholders": {
+      "e": {
+        "content": "$1"
+      }
+    }
   }
 }

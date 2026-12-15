@@ -200,5 +200,13 @@
         "content": "$1"
       }
     }
+  },
+  "workerUnreachable": {
+    "message": "No se puede contactar con el proceso en segundo plano de la extensión ($E$). Abre chrome://extensions, recarga Forms Solver y vuelve a abrir este popup.",
+    "placeholders": {
+      "e": {
+        "content": "$1"
+      }
+    }
   }
 }

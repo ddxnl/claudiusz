@@ -200,5 +200,13 @@
         "content": "$1"
       }
     }
+  },
+  "workerUnreachable": {
+    "message": "无法连接扩展的后台进程（$E$）。请打开 chrome://extensions，重新加载 Forms Solver，然后再次打开此弹窗。",
+    "placeholders": {
+      "e": {
+        "content": "$1"
+      }
+    }
   }
 }

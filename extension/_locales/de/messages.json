@@ -200,5 +200,13 @@
         "content": "$1"
       }
     }
+  },
+  "workerUnreachable": {
+    "message": "Der Hintergrundprozess der Erweiterung ist nicht erreichbar ($E$). Öffne chrome://extensions, lade Forms Solver neu und öffne dieses Popup erneut.",
+    "placeholders": {
+      "e": {
+        "content": "$1"
+      }
+    }
   }
 }

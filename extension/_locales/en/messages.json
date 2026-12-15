@@ -200,5 +200,13 @@
         "content": "$1"
       }
     }
+  },
+  "workerUnreachable": {
+    "message": "Cannot reach the extension's background worker ($E$). Open chrome://extensions, reload Forms Solver and open this popup again.",
+    "placeholders": {
+      "e": {
+        "content": "$1"
+      }
+    }
   }
 }
